@@ -19,7 +19,8 @@ export async function GET(request: NextRequest) {
 
     const { data, error } = await query;
     if (error) {
-      return NextResponse.json({ error: error.message }, { status: 500 });
+      console.error("[Admin Content GET Error]:", error.message);
+      return NextResponse.json({ error: "Gagal memuat daftar konten." }, { status: 500 });
     }
 
     return NextResponse.json({ contents: data });
@@ -62,7 +63,8 @@ export async function POST(request: NextRequest) {
       .single();
 
     if (upsertError) {
-      return NextResponse.json({ error: upsertError.message }, { status: 500 });
+      console.error("[Admin Content POST Error]:", upsertError.message);
+      return NextResponse.json({ error: "Gagal menyimpan pembaruan konten." }, { status: 500 });
     }
 
     // 2. Simpan jejak audit ke content_history

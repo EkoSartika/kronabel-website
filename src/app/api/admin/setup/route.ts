@@ -1,32 +1,28 @@
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { verifySetupSecret } from "@/lib/security/setup-secret";
+import {
+  checkRateLimit,
+  extractClientIdentifier,
+  hashClientIdentifier,
+} from "@/lib/security/rate-limit";
 
 export async function GET() {
   try {
     const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
     const hasServiceKey = Boolean(process.env.SUPABASE_SERVICE_ROLE_KEY);
     const hasAnonKey = Boolean(process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY);
-    const hasSetupSecret = Boolean(process.env.ADMIN_SETUP_SECRET);
 
-    if (!supabaseUrl || !hasServiceKey) {
+    if (!supabaseUrl || !hasServiceKey || !hasAnonKey) {
       return NextResponse.json(
         {
           configured: false,
-          error: "Environment variables Supabase belum lengkap di Vercel.",
-          hasUrl: Boolean(supabaseUrl),
-          hasServiceKey,
-          hasAnonKey,
-          hasSetupSecret,
+          connected: false,
+          isSetupLocked: false,
+          message: "Konfigurasi koneksi server belum lengkap.",
         },
         { status: 503 }
       );
-    }
-
-    let projectHost = "";
-    try {
-      projectHost = new URL(supabaseUrl).host;
-    } catch {
-      projectHost = "Format URL tidak valid";
     }
 
     const adminSupabase = createAdminClient();
@@ -34,101 +30,49 @@ export async function GET() {
       return NextResponse.json(
         {
           configured: false,
-          error: "Gagal menginisialisasi klien Supabase Admin.",
+          connected: false,
+          isSetupLocked: false,
+          message: "Gagal menginisialisasi koneksi database.",
         },
         { status: 500 }
       );
     }
 
-    // Uji koneksi tabel admin_users
-    const { count, error: countError, status: httpStatus, statusText } = await adminSupabase
+    const { count, error: countError } = await adminSupabase
       .from("admin_users")
       .select("*", { count: "exact", head: true });
 
     if (countError) {
-      // Ekstrak semua properti error termasuk non-enumerable
-      const rawErrorProps: Record<string, unknown> = {};
-      try {
-        const errorRecord = countError as unknown as Record<string, unknown>;
-        for (const key of Object.getOwnPropertyNames(countError)) {
-          rawErrorProps[key] = errorRecord[key];
-        }
-      } catch {
-        rawErrorProps.fallback = String(countError);
-      }
-
-      const errMsg =
-        countError.message ||
-        countError.details ||
-        countError.hint ||
-        String(rawErrorProps.message || "") ||
-        "";
-
-      const isTableNotFound =
-        countError.code === "PGRST205" ||
-        countError.code === "42P01" ||
-        errMsg.toLowerCase().includes("does not exist") ||
-        errMsg.toLowerCase().includes("not found");
-      const isAuthError =
-        httpStatus === 401 ||
-        countError.code === "PGRST301" ||
-        errMsg.toLowerCase().includes("jwt") ||
-        errMsg.toLowerCase().includes("api key") ||
-        errMsg.toLowerCase().includes("unauthorized") ||
-        statusText?.toLowerCase().includes("unauthorized");
-
-      let errorCategory = "DATABASE_ERROR";
-      let userGuidance = "Terjadi kesalahan saat memeriksa database.";
-
-      if (isAuthError) {
-        errorCategory = "INVALID_CREDENTIALS";
-        userGuidance = `Kunci SUPABASE_SERVICE_ROLE_KEY di Vercel tidak sah (HTTP ${httpStatus} Unauthorized). Pastikan Anda menyalin 'service_role' secret key, BUKAN 'anon' public key atau password database.`;
-      } else if (isTableNotFound) {
-        errorCategory = "TABLE_NOT_FOUND";
-        userGuidance = `Tabel public.admin_users tidak ditemukan pada project '${projectHost}'. Pastikan migration SQL dijalankan di project Supabase ini.`;
-      }
-
+      console.error("[Admin Setup Status Error]:", countError.code || "ERR", countError.message);
       return NextResponse.json(
         {
           configured: true,
           connected: false,
-          projectHost,
-          hasSetupSecret,
-          httpStatus,
-          statusText,
-          errorCategory,
-          userGuidance,
-          rawErrorProps,
-          code: countError.code || rawErrorProps.code || null,
-          message: countError.message || rawErrorProps.message || null,
-          details: countError.details || rawErrorProps.details || null,
-          hint: countError.hint || rawErrorProps.hint || null,
+          isSetupLocked: false,
+          message: "Database belum dapat diakses atau skema tabel belum siap.",
         },
         { status: 200 }
       );
     }
 
-    const adminCount = count || 0;
+    const isLocked = (count || 0) > 0;
 
     return NextResponse.json({
       configured: true,
       connected: true,
-      projectHost,
-      hasSetupSecret,
-      adminCount,
-      isSetupLocked: adminCount > 0,
-      message:
-        adminCount > 0
-          ? "Sistem sudah memiliki administrator aktif. Form setup dinonaktifkan."
-          : "Database Supabase terhubung dengan baik. Siap membuat akun administrator pertama.",
+      isSetupLocked: isLocked,
+      message: isLocked
+        ? "Sistem sudah memiliki administrator aktif. Form setup dinonaktifkan."
+        : "Database terhubung dengan baik. Siap membuat akun administrator pertama dengan token setup.",
     });
   } catch (err: unknown) {
-    const error = err as Error;
+    console.error("[Admin Setup Status Exception]:", err instanceof Error ? err.message : String(err));
     return NextResponse.json(
       {
         configured: false,
-        error: "Terjadi kesalahan internal saat memeriksa status koneksi.",
-        detail: error?.message || String(err),
+        connected: false,
+        isSetupLocked: false,
+        message: "Terjadi kesalahan internal saat memeriksa status koneksi.",
       },
       { status: 500 }
     );
@@ -137,6 +81,34 @@ export async function GET() {
 
 export async function POST(request: Request) {
   try {
+    const clientIp = extractClientIdentifier(request.headers);
+    const ipHash = hashClientIdentifier(clientIp);
+    const rl = checkRateLimit(`admin-setup:${ipHash}`, 5, 15 * 60 * 1000);
+    if (!rl.allowed) {
+      return NextResponse.json(
+        { error: `Terlalu banyak percobaan setup. Coba lagi dalam ${rl.retryAfterSeconds} detik.` },
+        { status: 429, headers: { "Retry-After": String(rl.retryAfterSeconds) } }
+      );
+    }
+
+    let body: { email?: unknown; password?: unknown; username?: unknown; setupSecret?: unknown };
+    try {
+      body = await request.json();
+    } catch {
+      return NextResponse.json({ error: "Format payload JSON tidak valid." }, { status: 400 });
+    }
+
+    const { email, password, username, setupSecret } = body || {};
+
+    // Validasi wajib & constant-time atas ADMIN_SETUP_SECRET sebelum menyentuh database (fail-closed)
+    const secretCheck = verifySetupSecret(setupSecret, process.env.ADMIN_SETUP_SECRET);
+    if (!secretCheck.configured) {
+      return NextResponse.json({ error: secretCheck.reason }, { status: 503 });
+    }
+    if (!secretCheck.valid) {
+      return NextResponse.json({ error: secretCheck.reason }, { status: 403 });
+    }
+
     const adminSupabase = createAdminClient();
     if (!adminSupabase) {
       return NextResponse.json(
@@ -154,6 +126,7 @@ export async function POST(request: Request) {
       .select("*", { count: "exact", head: true });
 
     if (countError) {
+      console.error("[Admin Setup POST Table Check Error]:", countError.code || "ERR", countError.message);
       const errMsg = countError.message || countError.details || countError.hint || "";
       const isTableNotFound =
         countError.code === "PGRST205" ||
@@ -168,19 +141,12 @@ export async function POST(request: Request) {
 
       let errorMsg = "Tabel admin_users belum dapat diakses di database Supabase.";
       if (isTableNotFound) {
-        errorMsg = "Tabel admin_users belum ditemukan di database proyek Supabase yang terhubung ke Vercel.";
+        errorMsg = "Tabel admin_users belum ditemukan di database proyek Supabase yang terhubung.";
       } else if (isAuthError) {
-        errorMsg = "Kunci SUPABASE_SERVICE_ROLE_KEY di Vercel tidak cocok dengan proyek Supabase ini (Invalid Key).";
+        errorMsg = "Kunci SUPABASE_SERVICE_ROLE_KEY tidak cocok dengan proyek Supabase ini.";
       }
 
-      return NextResponse.json(
-        {
-          error: errorMsg,
-          code: countError.code || null,
-          detail: countError.message || countError.details || countError.hint || "Pemeriksaan tabel gagal",
-        },
-        { status: 400 }
-      );
+      return NextResponse.json({ error: errorMsg }, { status: 400 });
     }
 
     // Jika sudah ada admin, tolak inisialisasi ulang
@@ -194,18 +160,11 @@ export async function POST(request: Request) {
       );
     }
 
-    const { email, password, username, setupSecret } = await request.json();
+    const cleanEmail = typeof email === "string" ? email.trim().toLowerCase() : "";
+    const cleanPassword = typeof password === "string" ? password : "";
+    const cleanUsername = typeof username === "string" && username.trim() ? username.trim() : "admin";
 
-    // Verifikasi setupSecret jika ADMIN_SETUP_SECRET didefinisikan di environment
-    const requiredSecret = process.env.ADMIN_SETUP_SECRET;
-    if (requiredSecret && setupSecret !== requiredSecret) {
-      return NextResponse.json(
-        { error: "Token rahasia inisialisasi (ADMIN_SETUP_SECRET) tidak valid." },
-        { status: 403 }
-      );
-    }
-
-    if (!email || !password || password.length < 8) {
+    if (!cleanEmail || cleanPassword.length < 8) {
       return NextResponse.json(
         { error: "Email wajib diisi dan kata sandi minimal 8 karakter." },
         { status: 400 }
@@ -213,23 +172,25 @@ export async function POST(request: Request) {
     }
 
     // Cegah penggunaan password bawaan yang tidak aman
-    if (password.toLowerCase() === "admin" || password.toLowerCase() === "admin123" || password.toLowerCase() === "password") {
+    if (
+      cleanPassword.toLowerCase() === "admin" ||
+      cleanPassword.toLowerCase() === "admin123" ||
+      cleanPassword.toLowerCase() === "password"
+    ) {
       return NextResponse.json(
         { error: "Kata sandi terlalu mudah ditebak. Harap gunakan kata sandi yang lebih kuat." },
         { status: 400 }
       );
     }
 
-    const cleanEmail = String(email).trim().toLowerCase();
-
     // 1. Buat user di Supabase Auth
     const { data: authUser, error: authError } =
       await adminSupabase.auth.admin.createUser({
         email: cleanEmail,
-        password,
+        password: cleanPassword,
         email_confirm: true,
         user_metadata: {
-          username: username || "admin",
+          username: cleanUsername,
           role: "superadmin",
         },
       });
@@ -244,15 +205,16 @@ export async function POST(request: Request) {
     // 2. Daftarkan di tabel admin_users
     const { error: dbError } = await adminSupabase.from("admin_users").insert({
       id: authUser.user.id,
-      username: username || "admin",
+      username: cleanUsername,
       role: "superadmin",
     });
 
     if (dbError) {
       // Rollback auth user jika insert tabel gagal
       await adminSupabase.auth.admin.deleteUser(authUser.user.id);
+      console.error("[Admin Setup DB Insert Error]:", dbError.message);
       return NextResponse.json(
-        { error: "Gagal menyimpan data administrator ke tabel admin_users: " + dbError.message },
+        { error: "Gagal menyimpan data administrator ke database." },
         { status: 500 }
       );
     }

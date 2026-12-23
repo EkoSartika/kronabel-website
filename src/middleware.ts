@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { sanitizeAdminNextPath } from "@/lib/security/redirect";
 
 export async function middleware(request: NextRequest) {
   let response = NextResponse.next({
@@ -63,7 +64,7 @@ export async function middleware(request: NextRequest) {
     if (!user) {
       const loginUrl = request.nextUrl.clone();
       loginUrl.pathname = "/admin/login";
-      loginUrl.searchParams.set("next", pathname);
+      loginUrl.searchParams.set("next", sanitizeAdminNextPath(pathname, "/admin"));
       return NextResponse.redirect(loginUrl);
     }
 

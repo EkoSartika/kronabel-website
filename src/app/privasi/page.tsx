@@ -121,7 +121,7 @@ export default function PrivacyPage() {
               <h3 className="text-lg font-bold text-slate-900">3. Distribusi Unduhan Berkas (GitHub Releases)</h3>
             </div>
             <p>
-              Paket instalasi (<code className="bg-slate-100 px-1 py-0.5 rounded font-mono text-xs">.exe</code>) dan berkas portable (<code className="bg-slate-100 px-1 py-0.5 rounded font-mono text-xs">.zip</code>) didistribusikan melalui infrastruktur <strong>GitHub Releases</strong> milik GitHub Inc. (Microsoft). Proses unduhan berkas tunduk pada ketentuan layanan dan kebijakan privasi GitHub. Kami menyediakan nilai checksum SHA-256 yang transparan agar pengguna dapat memverifikasi keaslian berkas secara mandiri sebelum dijalankan.
+              Paket instalasi resmi (<code className="bg-slate-100 px-1 py-0.5 rounded font-mono text-xs">.exe</code>) didistribusikan melalui infrastruktur <strong>GitHub Releases</strong> milik GitHub Inc. (Microsoft). Proses unduhan berkas tunduk pada ketentuan layanan dan kebijakan privasi GitHub. Kami menyediakan nilai checksum SHA-256 yang transparan agar pengguna dapat memverifikasi keaslian berkas secara mandiri sebelum dijalankan.
             </p>
           </section>
 

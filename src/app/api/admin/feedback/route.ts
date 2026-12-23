@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getAuthenticatedAdmin } from "@/lib/supabase/server";
+import { sanitizePostgrestSearch } from "@/lib/security/postgrest";
 
 export async function GET(request: NextRequest) {
   try {
@@ -12,10 +13,25 @@ export async function GET(request: NextRequest) {
     const searchParams = request.nextUrl.searchParams;
     const category = searchParams.get("category");
     const status = searchParams.get("status");
-    const search = searchParams.get("search");
-    const page = parseInt(searchParams.get("page") || "1", 10);
-    const limit = parseInt(searchParams.get("limit") || "15", 10);
-    const offset = (page - 1) * limit;
+    const cleanSearch = sanitizePostgrestSearch(searchParams.get("search"));
+
+    const parsedLimit = parseInt(searchParams.get("limit") || "15", 10);
+    const limit = Number.isFinite(parsedLimit) ? Math.min(50, Math.max(1, parsedLimit)) : 15;
+
+    const offsetParam = searchParams.get("offset");
+    const parsedPage = parseInt(searchParams.get("page") || "1", 10);
+    const safePage = Number.isFinite(parsedPage) && parsedPage >= 1 ? parsedPage : 1;
+
+    let offset: number;
+    let page: number;
+    if (offsetParam !== null) {
+      const parsedOffset = parseInt(offsetParam, 10);
+      offset = Number.isFinite(parsedOffset) && parsedOffset >= 0 ? parsedOffset : 0;
+      page = Math.floor(offset / limit) + 1;
+    } else {
+      page = safePage;
+      offset = (page - 1) * limit;
+    }
 
     let query = supabase.from("feedback").select("*", { count: "exact" });
 
@@ -25,15 +41,18 @@ export async function GET(request: NextRequest) {
     if (status && status !== "all") {
       query = query.eq("status", status);
     }
-    if (search && search.trim() !== "") {
-      query = query.or(`message.ilike.%${search.trim()}%,name.ilike.%${search.trim()}%,email.ilike.%${search.trim()}%`);
+    if (cleanSearch !== "") {
+      query = query.or(
+        `message.ilike.%${cleanSearch}%,name.ilike.%${cleanSearch}%,email.ilike.%${cleanSearch}%`
+      );
     }
 
     query = query.order("created_at", { ascending: false }).range(offset, offset + limit - 1);
 
     const { data, count, error } = await query;
     if (error) {
-      return NextResponse.json({ error: error.message }, { status: 500 });
+      console.error("[Admin Feedback GET Error]:", error.message);
+      return NextResponse.json({ error: "Gagal memuat daftar masukan." }, { status: 500 });
     }
 
     // Hitung masukan berstatus baru untuk badge notifikasi
@@ -43,10 +62,12 @@ export async function GET(request: NextRequest) {
       .eq("status", "baru");
 
     return NextResponse.json({
-      feedback: data,
+      feedback: data || [],
+      feedbacks: data || [],
       total: count || 0,
       unreadCount: unreadCount || 0,
       page,
+      offset,
       limit,
       totalPages: Math.ceil((count || 0) / limit),
     });
@@ -86,7 +107,8 @@ export async function PATCH(request: NextRequest) {
       .single();
 
     if (error) {
-      return NextResponse.json({ error: error.message }, { status: 500 });
+      console.error("[Admin Feedback PATCH Error]:", error.message);
+      return NextResponse.json({ error: "Gagal memperbarui status masukan." }, { status: 500 });
     }
 
     return NextResponse.json({ success: true, feedback: data });
@@ -117,7 +139,8 @@ export async function DELETE(request: NextRequest) {
 
     const { error } = await supabase.from("feedback").delete().eq("id", id);
     if (error) {
-      return NextResponse.json({ error: error.message }, { status: 500 });
+      console.error("[Admin Feedback DELETE Error]:", error.message);
+      return NextResponse.json({ error: "Gagal menghapus masukan." }, { status: 500 });
     }
 
     return NextResponse.json({ success: true, message: "Masukan berhasil dihapus." });

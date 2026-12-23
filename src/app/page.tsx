@@ -86,8 +86,8 @@ export default async function HomePage() {
       a: "KRONABEL mendukung Windows 10 dan Windows 11 (arsitektur 64-bit). Komputer sekolah hanya membutuhkan sistem operasi Windows yang standar tanpa perlu menginstal Python atau pustaka tambahan.",
     },
     {
-      q: "Apa perbedaan antara versi Setup Installer dan Portable ZIP?",
-      a: "Versi Setup Installer (.exe) adalah pilihan utama yang direkomendasikan karena otomatis membuat pintasan di desktop dan menu Start Windows. Versi Portable ZIP (.zip) dapat langsung diekstrak dan dijalankan tanpa instalasi, sangat praktis untuk dicoba langsung dari flashdisk.",
+      q: "Bagaimana format distribusi resmi aplikasi KRONABEL?",
+      a: "Mulai KRONABEL v1.2.5, distribusi resmi tersedia dalam format Windows Setup Installer (.exe) untuk menjamin keamanan upgrade, penciptaan pintasan Desktop & Start Menu, pengaturan autostart Windows, serta perlindungan data jadwal dan audio sekolah.",
     },
     {
       q: "Bagaimana cara menghubungkan aplikasi dengan speaker lorong sekolah?",
@@ -311,7 +311,7 @@ export default async function HomePage() {
                   </div>
                   <div>
                     <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-800 bg-emerald-100 px-2.5 py-0.5 rounded-full border border-emerald-300">
-                      Pembaruan Unggulan v1.2.4 • Teruji Fisik
+                      Pembaruan Unggulan v1.2.5 • Teruji Fisik
                     </span>
                     <h3 className="text-lg font-bold text-forest-950 mt-1">Dukungan Speaker Eksternal & Perutean Audio</h3>
                   </div>
@@ -429,7 +429,7 @@ export default async function HomePage() {
               </div>
               <h3 className="mt-5 text-lg font-bold text-forest-950">Pasang di Komputer</h3>
               <p className="mt-2 text-xs leading-relaxed text-slate-600">
-                Unduh file installer (.exe) atau paket portable (.zip). Jalankan aplikasi tanpa perlu pengaturan teknis rumit.
+                Unduh file installer resmi (.exe) KRONABEL. Jalankan wizard instalasi tanpa perlu pengaturan teknis rumit.
               </p>
             </div>
 

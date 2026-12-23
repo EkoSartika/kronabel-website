@@ -1,33 +1,128 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
+import { SITE_CONFIG } from "@/config/site";
 
-interface SiteSettings {
-  siteName: string;
+interface GeneralSettings {
+  brandName: string;
+  brandSubtitle: string;
   tagline: string;
   description: string;
-  productionUrl: string;
-  saweriaUrl: string;
-  latestVersion: string;
-  releaseDate: string;
-  installerDownloadUrl: string;
-  portableDownloadUrl: string;
+  siteUrl: string;
+  targetOS: string;
+  author: string;
 }
 
-const DEFAULT_SETTINGS: SiteSettings = {
-  siteName: "KRONABEL",
-  tagline: "Aplikasi Bel Sekolah Otomatis",
-  description: "Aplikasi Bel Sekolah Otomatis Windows untuk manajemen jadwal pelajaran sekolah yang handal, presisi, dan bekerja 100% offline.",
-  productionUrl: "https://kronabel.vercel.app",
-  saweriaUrl: "https://saweria.co/sartikamuhammadeko",
-  latestVersion: "v1.2.4",
-  releaseDate: "2 November 2026",
-  installerDownloadUrl: "https://github.com/EkoSartika/kronabel/releases/download/v1.2.4/KRONABEL_Setup_v1.2.4.exe",
-  portableDownloadUrl: "https://github.com/EkoSartika/kronabel/releases/download/v1.2.4/KRONABEL_Portable_v1.2.4.zip",
+interface DonationSettings {
+  platform: string;
+  url: string;
+  status: "active" | "inactive";
+  label: string;
+  description: string;
+}
+
+interface ReleaseSettings {
+  latestVersion: string;
+  releaseDate: string;
+  framework: string;
+  architecture: string;
+  githubReleaseUrl: string;
+  repositoryUrl: string;
+  installer: {
+    filename: string;
+    size: string;
+    sha256: string;
+    downloadUrl: string;
+  };
+}
+
+interface StructuredSiteSettings {
+  general: GeneralSettings;
+  donation: DonationSettings;
+  release: ReleaseSettings;
+}
+
+const DEFAULT_SETTINGS: StructuredSiteSettings = {
+  general: {
+    brandName: SITE_CONFIG.brandName,
+    brandSubtitle: SITE_CONFIG.brandSubtitle,
+    tagline: SITE_CONFIG.tagline,
+    description: SITE_CONFIG.description,
+    siteUrl: SITE_CONFIG.siteUrl,
+    targetOS: SITE_CONFIG.targetOS,
+    author: SITE_CONFIG.author,
+  },
+  donation: {
+    platform: SITE_CONFIG.donation.platform,
+    url: SITE_CONFIG.donation.url,
+    status: SITE_CONFIG.donation.status,
+    label: "Dukung Pengembang",
+    description: SITE_CONFIG.donation.description,
+  },
+  release: {
+    latestVersion: SITE_CONFIG.release.latestVersion,
+    releaseDate: SITE_CONFIG.release.releaseDate,
+    framework: SITE_CONFIG.release.framework,
+    architecture: SITE_CONFIG.release.architecture,
+    githubReleaseUrl: SITE_CONFIG.release.githubReleaseUrl,
+    repositoryUrl: SITE_CONFIG.release.repositoryUrl,
+    installer: {
+      filename: SITE_CONFIG.release.installer.filename,
+      size: SITE_CONFIG.release.installer.size,
+      sha256: SITE_CONFIG.release.installer.sha256,
+      downloadUrl: SITE_CONFIG.release.installer.downloadUrl,
+    },
+  },
 };
 
+function mergeStructuredSettings(rawSettings: Record<string, unknown>): StructuredSiteSettings {
+  const rawGeneral = (rawSettings.general as Partial<GeneralSettings>) || {};
+  const rawDonation = (rawSettings.donation as Partial<DonationSettings>) || {};
+  const rawRelease = (rawSettings.release as Partial<ReleaseSettings>) || {};
+
+  // Dukungan kompatibilitas mundur bila DB pernah menyimpan kunci datar legacy
+  const legacySiteName = typeof rawSettings.siteName === "string" ? rawSettings.siteName : undefined;
+  const legacyTagline = typeof rawSettings.tagline === "string" ? rawSettings.tagline : undefined;
+  const legacyDescription = typeof rawSettings.description === "string" ? rawSettings.description : undefined;
+  const legacySiteUrl = typeof rawSettings.productionUrl === "string" ? rawSettings.productionUrl : undefined;
+  const legacySaweriaUrl = typeof rawSettings.saweriaUrl === "string" ? rawSettings.saweriaUrl : undefined;
+  const legacyVersion = typeof rawSettings.latestVersion === "string" ? rawSettings.latestVersion.replace(/^v/i, "") : undefined;
+  const legacyReleaseDate = typeof rawSettings.releaseDate === "string" ? rawSettings.releaseDate : undefined;
+  const legacyInstallerUrl = typeof rawSettings.installerDownloadUrl === "string" ? rawSettings.installerDownloadUrl : undefined;
+
+  return {
+    general: {
+      ...DEFAULT_SETTINGS.general,
+      ...rawGeneral,
+      brandName: rawGeneral.brandName ?? legacySiteName ?? DEFAULT_SETTINGS.general.brandName,
+      tagline: rawGeneral.tagline ?? legacyTagline ?? DEFAULT_SETTINGS.general.tagline,
+      description: rawGeneral.description ?? legacyDescription ?? DEFAULT_SETTINGS.general.description,
+      siteUrl: rawGeneral.siteUrl ?? legacySiteUrl ?? DEFAULT_SETTINGS.general.siteUrl,
+    },
+    donation: {
+      ...DEFAULT_SETTINGS.donation,
+      ...rawDonation,
+      url: rawDonation.url ?? legacySaweriaUrl ?? DEFAULT_SETTINGS.donation.url,
+    },
+    release: {
+      ...DEFAULT_SETTINGS.release,
+      ...rawRelease,
+      latestVersion: rawRelease.latestVersion ?? legacyVersion ?? DEFAULT_SETTINGS.release.latestVersion,
+      releaseDate: rawRelease.releaseDate ?? legacyReleaseDate ?? DEFAULT_SETTINGS.release.releaseDate,
+      installer: {
+        ...DEFAULT_SETTINGS.release.installer,
+        ...(rawRelease.installer || {}),
+        downloadUrl:
+          rawRelease.installer?.downloadUrl ??
+          legacyInstallerUrl ??
+          DEFAULT_SETTINGS.release.installer.downloadUrl,
+      },
+    },
+  };
+}
+
 export default function AdminSettingsPage() {
-  const [settings, setSettings] = useState<SiteSettings>(DEFAULT_SETTINGS);
+  const [settings, setSettings] = useState<StructuredSiteSettings>(DEFAULT_SETTINGS);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [toastMessage, setToastMessage] = useState<{ text: string; type: "success" | "error" } | null>(null);
@@ -43,10 +138,7 @@ export default function AdminSettingsPage() {
       const res = await fetch("/api/admin/settings");
       const data = await res.json();
       if (res.ok && data.settings) {
-        setSettings({
-          ...DEFAULT_SETTINGS,
-          ...data.settings,
-        });
+        setSettings(mergeStructuredSettings(data.settings));
       }
     } catch {
       showToast("Gagal memuat pengaturan tersimpan dari database.", "error");
@@ -63,21 +155,47 @@ export default function AdminSettingsPage() {
     e.preventDefault();
     try {
       setSaving(true);
-      // Save all keys in parallel or sequence
-      const keys = Object.keys(settings) as (keyof SiteSettings)[];
-      for (const k of keys) {
-        await fetch("/api/admin/settings", {
+      const entries: Array<{
+        key: "general" | "donation" | "release";
+        value: GeneralSettings | DonationSettings | ReleaseSettings;
+        description: string;
+      }> = [
+        {
+          key: "general",
+          value: settings.general,
+          description: "Pengaturan umum identitas website",
+        },
+        {
+          key: "donation",
+          value: settings.donation,
+          description: "Konfigurasi donasi sukarela Saweria",
+        },
+        {
+          key: "release",
+          value: settings.release,
+          description: "Konfigurasi rilis dan link download aplikasi",
+        },
+      ];
+
+      for (const entry of entries) {
+        const res = await fetch("/api/admin/settings", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            key: k,
-            value: settings[k],
+            key: entry.key,
+            value: entry.value,
+            description: entry.description,
+            is_public: true,
           }),
         });
+        const data = await res.json();
+        if (!res.ok) {
+          throw new Error(data.error || `Gagal menyimpan kunci ${entry.key}.`);
+        }
       }
-      showToast("Pengaturan umum berhasil disimpan ke Supabase!");
-    } catch {
-      showToast("Terjadi kesalahan saat menyimpan pengaturan.", "error");
+      showToast("Pengaturan JSONB (general, donation, release) berhasil disimpan ke Supabase!");
+    } catch (err: unknown) {
+      showToast(err instanceof Error ? err.message : "Terjadi kesalahan saat menyimpan pengaturan.", "error");
     } finally {
       setSaving(false);
     }
@@ -85,209 +203,311 @@ export default function AdminSettingsPage() {
 
   return (
     <div className="space-y-6 max-w-4xl">
-        {/* Toast */}
-        {toastMessage && (
-          <div
-            className={`fixed bottom-6 right-6 z-50 px-4 py-3 rounded-xl shadow-lg text-sm font-medium flex items-center gap-2 ${
-              toastMessage.type === "success"
-                ? "bg-emerald-900 text-emerald-100 border border-emerald-700"
-                : "bg-rose-900 text-rose-100 border border-rose-700"
-            }`}
-          >
-            {toastMessage.text}
-          </div>
-        )}
-
-        {/* Header */}
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900 tracking-tight">Pengaturan Umum Website</h1>
-          <p className="text-sm text-slate-500 mt-1">
-            Konfigurasi identitas situs, integrasi dukungan Saweria, parameter unduhan resmi, dan tautan rilis global.
-          </p>
+      {/* Toast */}
+      {toastMessage && (
+        <div
+          className={`fixed bottom-6 right-6 z-50 px-4 py-3 rounded-xl shadow-lg text-sm font-medium flex items-center gap-2 ${
+            toastMessage.type === "success"
+              ? "bg-emerald-900 text-emerald-100 border border-emerald-700"
+              : "bg-rose-900 text-rose-100 border border-rose-700"
+          }`}
+        >
+          {toastMessage.text}
         </div>
+      )}
 
-        {loading ? (
-          <div className="py-20 text-center">
-            <div className="inline-block w-8 h-8 border-3 border-emerald-600 border-t-transparent rounded-full animate-spin"></div>
-            <p className="mt-3 text-sm text-slate-500">Memuat konfigurasi situs...</p>
-          </div>
-        ) : (
-          <form onSubmit={handleSave} className="space-y-6">
-            {/* 1. Identitas Website */}
-            <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-2xs space-y-4">
-              <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
-                <svg className="w-5 h-5 text-emerald-700" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
-                </svg>
-                Identitas Website & Metadata
-              </h2>
+      {/* Header */}
+      <div>
+        <h1 className="text-2xl font-bold text-slate-900 tracking-tight">Pengaturan Umum Website</h1>
+        <p className="text-sm text-slate-500 mt-1">
+          Konfigurasi JSONB terstruktur (<code className="font-mono text-xs bg-slate-100 px-1 rounded">general</code>,{" "}
+          <code className="font-mono text-xs bg-slate-100 px-1 rounded">donation</code>, dan{" "}
+          <code className="font-mono text-xs bg-slate-100 px-1 rounded">release</code>) dengan perlindungan flag <code className="font-mono text-xs bg-slate-100 px-1 rounded">is_public</code>.
+        </p>
+      </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">Nama Merek / Produk</label>
-                  <input
-                    type="text"
-                    value={settings.siteName}
-                    onChange={(e) => setSettings({ ...settings, siteName: e.target.value })}
-                    className="w-full px-3.5 py-2 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-600"
-                    required
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">Tagline Resmi</label>
-                  <input
-                    type="text"
-                    value={settings.tagline}
-                    onChange={(e) => setSettings({ ...settings, tagline: e.target.value })}
-                    className="w-full px-3.5 py-2 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-600"
-                    required
-                  />
-                </div>
-              </div>
+      {loading ? (
+        <div className="py-20 text-center">
+          <div className="inline-block w-8 h-8 border-3 border-emerald-600 border-t-transparent rounded-full animate-spin"></div>
+          <p className="mt-3 text-sm text-slate-500">Memuat konfigurasi situs...</p>
+        </div>
+      ) : (
+        <form onSubmit={handleSave} className="space-y-6">
+          {/* 1. Identitas Website (general) */}
+          <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-2xs space-y-4">
+            <h2 className="text-base font-bold text-slate-900">1. Identitas Website & Metadata (general)</h2>
 
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">Deskripsi Global (SEO)</label>
-                <textarea
-                  rows={2}
-                  value={settings.description}
-                  onChange={(e) => setSettings({ ...settings, description: e.target.value })}
+                <label className="block text-xs font-semibold text-slate-700 mb-1">Nama Merek / Produk</label>
+                <input
+                  type="text"
+                  value={settings.general.brandName}
+                  onChange={(e) =>
+                    setSettings({
+                      ...settings,
+                      general: { ...settings.general, brandName: e.target.value },
+                    })
+                  }
                   className="w-full px-3.5 py-2 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-600"
                   required
                 />
               </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">Tagline Resmi</label>
+                <input
+                  type="text"
+                  value={settings.general.tagline}
+                  onChange={(e) =>
+                    setSettings({
+                      ...settings,
+                      general: { ...settings.general, tagline: e.target.value },
+                    })
+                  }
+                  className="w-full px-3.5 py-2 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-600"
+                  required
+                />
+              </div>
+            </div>
 
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">Deskripsi Global (SEO)</label>
+              <textarea
+                rows={2}
+                value={settings.general.description}
+                onChange={(e) =>
+                  setSettings({
+                    ...settings,
+                    general: { ...settings.general, description: e.target.value },
+                  })
+                }
+                className="w-full px-3.5 py-2 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-600"
+                required
+              />
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1">Domain Produksi Resmi</label>
                 <input
                   type="url"
-                  value={settings.productionUrl}
-                  onChange={(e) => setSettings({ ...settings, productionUrl: e.target.value })}
+                  value={settings.general.siteUrl}
+                  onChange={(e) =>
+                    setSettings({
+                      ...settings,
+                      general: { ...settings.general, siteUrl: e.target.value },
+                    })
+                  }
                   className="w-full px-3.5 py-2 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-600 font-mono text-slate-800"
                   required
                 />
               </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">Subjudul Aplikasi</label>
+                <input
+                  type="text"
+                  value={settings.general.brandSubtitle}
+                  onChange={(e) =>
+                    setSettings({
+                      ...settings,
+                      general: { ...settings.general, brandSubtitle: e.target.value },
+                    })
+                  }
+                  className="w-full px-3.5 py-2 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-600"
+                  required
+                />
+              </div>
             </div>
+          </div>
 
-            {/* 2. Integrasi Saweria & Dukungan */}
-            <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-2xs space-y-4">
-              <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
-                <svg className="w-5 h-5 text-amber-600" fill="currentColor" viewBox="0 0 20 20">
-                  <path fillRule="evenodd" d="M3.172 5.172a4 4 0 015.656 0L10 6.343l1.172-1.171a4 4 0 115.656 5.656L10 17.657l-6.828-6.829a4 4 0 010-5.656z" clipRule="evenodd" />
-                </svg>
-                Integrasi Kanal Dukungan Pengembang
-              </h2>
+          {/* 2. Integrasi Saweria (donation) */}
+          <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-2xs space-y-4">
+            <h2 className="text-base font-bold text-slate-900">2. Kanal Dukungan Pengembang (donation)</h2>
 
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1">URL Profil Saweria</label>
                 <input
                   type="url"
-                  value={settings.saweriaUrl}
-                  onChange={(e) => setSettings({ ...settings, saweriaUrl: e.target.value })}
+                  value={settings.donation.url}
+                  onChange={(e) =>
+                    setSettings({
+                      ...settings,
+                      donation: { ...settings.donation, url: e.target.value },
+                    })
+                  }
                   className="w-full px-3.5 py-2 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-600 font-mono text-slate-800"
                   required
                 />
-                <p className="text-xs text-slate-500 mt-1">
-                  Digunakan untuk tombol &quot;Dukung KRONABEL&quot; di halaman dukungan dan &quot;Dukung Pengembang&quot; pada footer publik.
-                </p>
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">Status Dukungan</label>
+                <select
+                  value={settings.donation.status}
+                  onChange={(e) =>
+                    setSettings({
+                      ...settings,
+                      donation: {
+                        ...settings.donation,
+                        status: e.target.value === "inactive" ? "inactive" : "active",
+                      },
+                    })
+                  }
+                  className="w-full px-3.5 py-2 text-sm rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-600"
+                >
+                  <option value="active">Aktif</option>
+                  <option value="inactive">Nonaktif</option>
+                </select>
               </div>
             </div>
+          </div>
 
-            {/* 3. Parameter Unduhan & Versi Aplikasi */}
-            <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-2xs space-y-4">
-              <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
-                <svg className="w-5 h-5 text-emerald-700" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
-                </svg>
-                Versi Rilis & Tautan Berkas Unduhan
-              </h2>
+          {/* 3. Parameter Rilis Resmi (release - Installer EXE only) */}
+          <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-2xs space-y-4">
+            <h2 className="text-base font-bold text-slate-900">3. Versi Rilis & Installer Resmi (release)</h2>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">Nomor Versi Terkini</label>
-                  <input
-                    type="text"
-                    value={settings.latestVersion}
-                    onChange={(e) => setSettings({ ...settings, latestVersion: e.target.value })}
-                    className="w-full px-3.5 py-2 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-600 font-mono"
-                    required
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">Tanggal Rilis Publik</label>
-                  <input
-                    type="text"
-                    value={settings.releaseDate}
-                    onChange={(e) => setSettings({ ...settings, releaseDate: e.target.value })}
-                    className="w-full px-3.5 py-2 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-600"
-                    required
-                  />
-                </div>
-              </div>
-
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">URL Unduhan Berkas Installer (.exe)</label>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">Nomor Versi Terkini</label>
                 <input
-                  type="url"
-                  value={settings.installerDownloadUrl}
-                  onChange={(e) => setSettings({ ...settings, installerDownloadUrl: e.target.value })}
-                  className="w-full px-3.5 py-2 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-600 font-mono text-slate-800 text-xs sm:text-sm"
+                  type="text"
+                  value={settings.release.latestVersion}
+                  onChange={(e) =>
+                    setSettings({
+                      ...settings,
+                      release: { ...settings.release, latestVersion: e.target.value },
+                    })
+                  }
+                  className="w-full px-3.5 py-2 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-600 font-mono"
                   required
                 />
               </div>
-
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">URL Unduhan Berkas Portable (.zip)</label>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">Tanggal Rilis Publik</label>
                 <input
-                  type="url"
-                  value={settings.portableDownloadUrl}
-                  onChange={(e) => setSettings({ ...settings, portableDownloadUrl: e.target.value })}
-                  className="w-full px-3.5 py-2 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-600 font-mono text-slate-800 text-xs sm:text-sm"
+                  type="text"
+                  value={settings.release.releaseDate}
+                  onChange={(e) =>
+                    setSettings({
+                      ...settings,
+                      release: { ...settings.release, releaseDate: e.target.value },
+                    })
+                  }
+                  className="w-full px-3.5 py-2 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-600"
                   required
                 />
               </div>
             </div>
 
-            {/* 4. Supabase Status Card */}
-            <div className="bg-slate-50 rounded-2xl border border-slate-200 p-6 space-y-3">
-              <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
-                <svg className="w-4 h-4 text-emerald-700" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
-                </svg>
-                Informasi Keamanan & Kredensial Environment
-              </h3>
-              <p className="text-xs text-slate-600 leading-relaxed">
-                Kunci kredensial <code className="font-mono bg-slate-200/70 px-1 py-0.5 rounded text-slate-800">SUPABASE_SERVICE_ROLE_KEY</code>, <code className="font-mono bg-slate-200/70 px-1 py-0.5 rounded text-slate-800">NEXT_PUBLIC_SUPABASE_ANON_KEY</code>, dan <code className="font-mono bg-slate-200/70 px-1 py-0.5 rounded text-slate-800">ADMIN_SETUP_SECRET</code> dikelola langsung melalui dashboard Vercel Project Settings demi mematuhi standar zero-trust security.
-              </p>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">Nama File Installer (.exe)</label>
+                <input
+                  type="text"
+                  value={settings.release.installer.filename}
+                  onChange={(e) =>
+                    setSettings({
+                      ...settings,
+                      release: {
+                        ...settings.release,
+                        installer: { ...settings.release.installer, filename: e.target.value },
+                      },
+                    })
+                  }
+                  className="w-full px-3.5 py-2 text-sm rounded-xl border border-slate-200 font-mono"
+                  required
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">Ukuran File Installer</label>
+                <input
+                  type="text"
+                  value={settings.release.installer.size}
+                  onChange={(e) =>
+                    setSettings({
+                      ...settings,
+                      release: {
+                        ...settings.release,
+                        installer: { ...settings.release.installer, size: e.target.value },
+                      },
+                    })
+                  }
+                  className="w-full px-3.5 py-2 text-sm rounded-xl border border-slate-200 font-mono"
+                  required
+                />
+              </div>
             </div>
 
-            {/* Submit Button */}
-            <div className="flex justify-end pt-2">
-              <button
-                type="submit"
-                disabled={saving}
-                className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-emerald-700 text-white text-sm font-semibold hover:bg-emerald-800 disabled:opacity-50 transition shadow-sm"
-              >
-                {saving ? (
-                  <>
-                    <svg className="animate-spin -ml-1 mr-2 h-4 w-4 text-white" fill="none" viewBox="0 0 24 24">
-                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
-                    </svg>
-                    Menyimpan Perubahan...
-                  </>
-                ) : (
-                  <>
-                    <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-                    </svg>
-                    Simpan Semua Pengaturan
-                  </>
-                )}
-              </button>
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">URL Unduhan Installer (.exe)</label>
+              <input
+                type="url"
+                value={settings.release.installer.downloadUrl}
+                onChange={(e) =>
+                  setSettings({
+                    ...settings,
+                    release: {
+                      ...settings.release,
+                      installer: { ...settings.release.installer, downloadUrl: e.target.value },
+                    },
+                  })
+                }
+                className="w-full px-3.5 py-2 text-sm rounded-xl border border-slate-200 font-mono text-slate-800"
+                required
+              />
             </div>
-          </form>
-        )}
-      </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">SHA-256 Installer</label>
+              <input
+                type="text"
+                value={settings.release.installer.sha256}
+                onChange={(e) =>
+                  setSettings({
+                    ...settings,
+                    release: {
+                      ...settings.release,
+                      installer: { ...settings.release.installer, sha256: e.target.value },
+                    },
+                  })
+                }
+                className="w-full px-3.5 py-2 text-sm rounded-xl border border-slate-200 font-mono text-slate-800"
+                required
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">URL GitHub Release</label>
+              <input
+                type="url"
+                value={settings.release.githubReleaseUrl}
+                onChange={(e) =>
+                  setSettings({
+                    ...settings,
+                    release: { ...settings.release, githubReleaseUrl: e.target.value },
+                  })
+                }
+                className="w-full px-3.5 py-2 text-sm rounded-xl border border-slate-200 font-mono text-slate-800"
+                required
+              />
+            </div>
+
+            <p className="text-xs text-slate-500">
+              Mulai KRONABEL v1.2.5, distribusi resmi hanya tersedia dalam format Windows Setup Installer (.exe).
+            </p>
+          </div>
+
+          <div className="flex justify-end pt-2">
+            <button
+              type="submit"
+              disabled={saving}
+              className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-emerald-700 text-white text-sm font-semibold hover:bg-emerald-800 disabled:opacity-50 transition shadow-sm"
+            >
+              {saving ? "Menyimpan Perubahan..." : "Simpan Semua Pengaturan"}
+            </button>
+          </div>
+        </form>
+      )}
+    </div>
   );
 }
-

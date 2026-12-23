@@ -1,0 +1,146 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+import { SITE_CONFIG } from '../src/config/site.ts';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const projectRoot = path.resolve(__dirname, '..');
+
+function readRepoFile(relativePath) {
+  return fs.readFileSync(path.join(projectRoot, relativePath), 'utf8');
+}
+
+test('Phase 3A Contracts - Admin setup GET does not leak diagnostics & POST enforces setup secret', () => {
+  const setupRoute = readRepoFile('src/app/api/admin/setup/route.ts');
+  const getHandlerMatch = setupRoute.match(/export async function GET\(\)[\s\S]*?^export async function POST/m);
+  assert.ok(getHandlerMatch, 'GET handler must exist in setup/route.ts');
+  const getHandlerJsonBodies = [...getHandlerMatch[0].matchAll(/NextResponse\.json\(\s*\{([\s\S]*?)\}/g)]
+    .map((m) => m[1])
+    .join('\n');
+
+  for (const leakedField of [
+    'rawErrorProps',
+    'projectHost',
+    'hasSetupSecret',
+    'adminCount',
+    'hasUrl',
+    'hasServiceKey',
+    'hasAnonKey',
+  ]) {
+    assert.ok(
+      !getHandlerJsonBodies.includes(leakedField),
+      `setup GET NextResponse.json must NOT expose diagnostic field: ${leakedField}`
+    );
+  }
+  assert.ok(!setupRoute.includes('rawErrorProps'), 'rawErrorProps must not exist anywhere in setup/route.ts');
+  assert.ok(!setupRoute.includes('projectHost'), 'projectHost must not exist anywhere in setup/route.ts');
+  assert.ok(!setupRoute.includes('hasSetupSecret'), 'hasSetupSecret must not exist anywhere in setup/route.ts');
+  assert.ok(!setupRoute.includes('adminCount'), 'adminCount must not exist anywhere in setup/route.ts');
+
+  assert.match(setupRoute, /verifySetupSecret/);
+  assert.match(setupRoute, /checkRateLimit/);
+  assert.match(setupRoute, /status:\s*503/);
+});
+
+test('Phase 3A Contracts - All admin API routes enforce authentication and media DELETE blocks editor role', () => {
+  const adminApiDir = path.join(projectRoot, 'src', 'app', 'api', 'admin');
+  const entries = fs.readdirSync(adminApiDir, { withFileTypes: true }).filter((d) => d.isDirectory());
+
+  for (const dir of entries) {
+    const routeCode = readRepoFile(`src/app/api/admin/${dir.name}/route.ts`);
+    if (dir.name === 'setup') {
+      assert.match(routeCode, /verifySetupSecret/, 'setup route must validate ADMIN_SETUP_SECRET');
+    } else {
+      assert.match(routeCode, /getAuthenticatedAdmin/, `${dir.name} route must call getAuthenticatedAdmin`);
+    }
+  }
+
+  const mediaRoute = readRepoFile('src/app/api/admin/media/route.ts');
+  const mediaGetBlock = mediaRoute.match(/export async function GET\(\)[\s\S]*?^export async function POST/m)?.[0] || '';
+  const mediaPostBlock = mediaRoute.match(/export async function POST\([\s\S]*?^export async function DELETE/m)?.[0] || '';
+  const mediaDeleteBlock = mediaRoute.match(/export async function DELETE\([\s\S]*$/m)?.[0] || '';
+  assert.ok(!mediaGetBlock.includes('"superadmin"'), 'GET media must remain accessible to editor role');
+  assert.ok(!mediaPostBlock.includes('"superadmin"'), 'POST media upload must remain accessible to editor role');
+  assert.match(mediaPostBlock, /validateMediaUpload/);
+  assert.match(mediaDeleteBlock, /auth\.role\s*!==\s*"superadmin"\s*&&\s*auth\.role\s*!==\s*"admin"/);
+  assert.match(mediaDeleteBlock, /status:\s*403/);
+
+  const feedbackPublicRoute = readRepoFile('src/app/api/feedback/route.ts');
+  assert.ok(!feedbackPublicRoute.includes('kronabel-salt'), 'Static kronabel-salt fallback must be removed');
+  assert.match(feedbackPublicRoute, /hashClientIdentifier/);
+
+  const loginRoute = readRepoFile('src/app/api/auth/login/route.ts');
+  assert.match(loginRoute, /checkRateLimit/);
+  assert.match(loginRoute, /status:\s*429/);
+
+  const middlewareCode = readRepoFile('src/middleware.ts');
+  const loginPageCode = readRepoFile('src/app/admin/login/page.tsx');
+  assert.match(middlewareCode, /sanitizeAdminNextPath/);
+  assert.match(loginPageCode, /sanitizeAdminNextPath/);
+});
+
+test('Phase 3B Contracts - Masukan pagination/response & Pengaturan JSONB structure aligned', () => {
+  const adminFeedbackApi = readRepoFile('src/app/api/admin/feedback/route.ts');
+  const adminFeedbackPage = readRepoFile('src/app/admin/masukan/page.tsx');
+
+  // API supports both page & offset, sanitizes search, and returns feedbacks + feedback
+  assert.match(adminFeedbackApi, /sanitizePostgrestSearch/);
+  assert.match(adminFeedbackApi, /searchParams\.get\("page"\)/);
+  assert.match(adminFeedbackApi, /feedbacks:\s*data\s*\|\|\s*\[\]/);
+  assert.match(adminFeedbackApi, /feedback:\s*data\s*\|\|\s*\[\]/);
+  assert.match(adminFeedbackPage, /params\.set\("page",\s*page\.toString\(\)\)/);
+  assert.match(adminFeedbackPage, /params\.set\("limit",\s*pageSize\.toString\(\)\)/);
+  assert.match(adminFeedbackPage, /data\.feedbacks\s*\|\|\s*data\.feedback/);
+
+  // Settings API and UI match DB schema: general, donation, release + is_public
+  const settingsApi = readRepoFile('src/app/api/admin/settings/route.ts');
+  const settingsPage = readRepoFile('src/app/admin/pengaturan/page.tsx');
+  for (const key of ['"general"', '"donation"', '"release"']) {
+    assert.match(settingsApi, new RegExp(key));
+    assert.match(settingsPage, new RegExp(key.replace(/"/g, '')));
+  }
+  assert.match(settingsApi, /is_public/);
+  assert.match(settingsPage, /is_public:\s*true/);
+});
+
+test('Phase 3B Sync - Website synchronized to KRONABEL v1.2.5 official Installer-only release', () => {
+  assert.equal(SITE_CONFIG.brandName, 'KRONABEL');
+  assert.equal(SITE_CONFIG.appName, 'Kronabel');
+  assert.equal(SITE_CONFIG.release.latestVersion, '1.2.5');
+  assert.equal(SITE_CONFIG.release.releaseDate, '23 Desember 2026');
+  assert.equal(SITE_CONFIG.release.installer.filename, 'KRONABEL_Setup_v1.2.5.exe');
+  assert.equal(SITE_CONFIG.release.installer.size, '45.67 MB');
+  assert.equal(
+    SITE_CONFIG.release.installer.sha256,
+    '115776e7f45b9fb9dff54117bd5db622e07590cefdd4c15aa806ece8f4c58122'
+  );
+  assert.equal(
+    SITE_CONFIG.release.installer.downloadUrl,
+    'https://github.com/EkoSartika/kronabel/releases/download/v1.2.5/KRONABEL_Setup_v1.2.5.exe'
+  );
+  assert.equal(
+    'portable' in SITE_CONFIG.release,
+    false,
+    'Portable ZIP distribution was discontinued starting v1.2.5'
+  );
+
+  const downloadPage = readRepoFile('src/app/unduh/page.tsx');
+  assert.ok(!downloadPage.includes('release.portable'), 'unduh/page.tsx must not render v1.2.5 Portable card');
+  assert.match(downloadPage, /Windows Setup Installer/);
+
+  const changelogPage = readRepoFile('src/app/riwayat-versi/page.tsx');
+  assert.match(changelogPage, /version:\s*"1\.2\.5"/);
+  assert.match(changelogPage, /115776e7f45b9fb9dff54117bd5db622e07590cefdd4c15aa806ece8f4c58122/);
+
+  const guidePage = readRepoFile('src/app/panduan/page.tsx');
+  assert.match(guidePage, /KRONABEL_Setup_v1\.2\.5\.exe/);
+  assert.ok(!guidePage.includes('KRONABEL_Setup_v1.2.4.exe'));
+  assert.ok(!guidePage.includes('KRONABEL_Portable_v1.2.4.zip'));
+
+  const jsonLd = readRepoFile('src/components/JsonLd.tsx');
+  assert.match(jsonLd, /"datePublished":\s*"2026-12-23"/);
+});

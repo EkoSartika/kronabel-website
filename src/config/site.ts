@@ -25,29 +25,20 @@ export const SITE_CONFIG = {
 
   // Konfigurasi Rilis Resmi (Distribusi via GitHub Releases)
   release: {
-    latestVersion: "1.2.4",
-    releaseDate: "2 November 2026",
+    latestVersion: "1.2.5",
+    releaseDate: "23 Desember 2026",
     framework: "Python 3.11.9 + PySide6 (Qt 6.12 Native)",
     architecture: "Windows x64 (64-bit)",
-    githubReleaseUrl: "https://github.com/EkoSartika/kronabel/releases/tag/v1.2.4",
+    githubReleaseUrl: "https://github.com/EkoSartika/kronabel/releases/tag/v1.2.5",
     repositoryUrl: "https://github.com/EkoSartika/kronabel",
 
-    // Paket Installer Windows (Pilihan Utama)
+    // Paket Installer Windows (Satu-satunya paket distribusi resmi mulai v1.2.5)
     installer: {
-      filename: "KRONABEL_Setup_v1.2.4.exe",
-      size: "45.64 MB",
-      sha256: "d0357d41e21ba1d8b862bce1e539962d051274ecde6b5535fd5e436021f163ab",
+      filename: "KRONABEL_Setup_v1.2.5.exe",
+      size: "45.67 MB",
+      sha256: "115776e7f45b9fb9dff54117bd5db622e07590cefdd4c15aa806ece8f4c58122",
       downloadUrl:
-        "https://github.com/EkoSartika/kronabel/releases/download/v1.2.4/KRONABEL_Setup_v1.2.4.exe",
-    },
-
-    // Paket Portable ZIP (Tanpa Instalasi)
-    portable: {
-      filename: "KRONABEL_Portable_v1.2.4.zip",
-      size: "79.80 MB",
-      sha256: "82a82b4c6dbd282d382319e973de5c9bd0461a6d8ab7c4aba1eaea7fba6b7761",
-      downloadUrl:
-        "https://github.com/EkoSartika/kronabel/releases/download/v1.2.4/KRONABEL_Portable_v1.2.4.zip",
+        "https://github.com/EkoSartika/kronabel/releases/download/v1.2.5/KRONABEL_Setup_v1.2.5.exe",
     },
   },
 

@@ -1,11 +1,29 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import {
+  checkRateLimit,
+  extractClientIdentifier,
+  hashClientIdentifier,
+} from "@/lib/security/rate-limit";
 
 export async function POST(request: NextRequest) {
   try {
-    // Ambil IP pengunjung dari header (Vercel menyediakan x-forwarded-for)
-    const forwardedFor = request.headers.get("x-forwarded-for");
-    const ip = forwardedFor ? forwardedFor.split(",")[0].trim() : "127.0.0.1";
+    const clientIdentifier = extractClientIdentifier(request.headers);
+    const ipHash = hashClientIdentifier(clientIdentifier);
+
+    const memRl = checkRateLimit(`feedback:${ipHash}`, 5, 10 * 60 * 1000);
+    if (!memRl.allowed) {
+      return NextResponse.json(
+        {
+          error:
+            "Terlalu banyak permintaan dalam waktu singkat. Mohon tunggu beberapa menit sebelum mengirim masukan kembali.",
+        },
+        {
+          status: 429,
+          headers: { "Retry-After": String(memRl.retryAfterSeconds) },
+        }
+      );
+    }
 
     const body = await request.json();
     const { name, email, category, message, honeypot } = body;
@@ -68,14 +86,11 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Rate limiting persisten via Supabase: 
-    // Cek berapa kali IP ini mengirim dalam 10 menit terakhir
+    // Rate limiting persisten via Supabase:
+    // Cek berapa kali identitas klien ini mengirim dalam 10 menit terakhir
     const rateWindowMs = 10 * 60 * 1000; // 10 menit
     const rateLimit = 5;
     const since = new Date(Date.now() - rateWindowMs).toISOString();
-
-    // Hash IP untuk privasi (tidak simpan IP asli)
-    const ipHash = await hashIp(ip);
 
     const { count: recentCount } = await supabase
       .from("feedback")
@@ -124,16 +139,4 @@ export async function POST(request: NextRequest) {
       { status: 500 }
     );
   }
-}
-
-/**
- * Hash IP address untuk privasi (simpan hash, bukan IP asli).
- * Menggunakan Web Crypto API yang tersedia di Edge Runtime.
- */
-async function hashIp(ip: string): Promise<string> {
-  const encoder = new TextEncoder();
-  const data = encoder.encode(ip + (process.env.ADMIN_SETUP_SECRET ?? "kronabel-salt"));
-  const hashBuffer = await crypto.subtle.digest("SHA-256", data);
-  const hashArray = Array.from(new Uint8Array(hashBuffer));
-  return hashArray.map((b) => b.toString(16).padStart(2, "0")).join("").slice(0, 32);
 }

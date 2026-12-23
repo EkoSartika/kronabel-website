@@ -1,10 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getAuthenticatedAdmin } from "@/lib/supabase/server";
-
-// MIME types yang diizinkan: SVG dihapus (risiko XSS), ICO dihapus
-const ALLOWED_MIME_TYPES = ["image/jpeg", "image/png", "image/webp"];
-const ALLOWED_EXTENSIONS = ["jpg", "jpeg", "png", "webp"];
-const MAX_FILE_SIZE_BYTES = 5 * 1024 * 1024; // 5 MB
+import { validateMediaUpload } from "@/lib/security/media-validation";
 
 export async function GET() {
   try {
@@ -19,7 +15,8 @@ export async function GET() {
       .list("", { sortBy: { column: "created_at", order: "desc" } });
 
     if (error) {
-      return NextResponse.json({ error: error.message }, { status: 500 });
+      console.error("[Admin Media GET Error]:", error.message);
+      return NextResponse.json({ error: "Gagal memuat daftar media." }, { status: 500 });
     }
 
     const mediaWithUrls = (files || []).map((file) => {
@@ -54,48 +51,32 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Berkas tidak ditemukan dalam formulir." }, { status: 400 });
     }
 
-    // Validasi ukuran: Maksimal 5 MB
-    if (file.size > MAX_FILE_SIZE_BYTES) {
-      return NextResponse.json({ error: "Ukuran berkas melebihi batas maksimal 5 MB." }, { status: 400 });
-    }
+    const fileBytes = new Uint8Array(await file.arrayBuffer());
+    const validation = validateMediaUpload({
+      bytes: fileBytes,
+      mimeType: file.type,
+      fileName: file.name,
+      sizeBytes: file.size,
+    });
 
-    // Validasi MIME type — SVG dilarang (risiko XSS via stored SVG)
-    if (!ALLOWED_MIME_TYPES.includes(file.type)) {
+    if (!validation.valid || !validation.safeFilename) {
       return NextResponse.json(
-        { error: "Tipe berkas tidak didukung. Harap unggah gambar JPG, PNG, atau WebP." },
+        { error: validation.error || "Berkas media tidak valid." },
         { status: 400 }
       );
     }
-
-    // Validasi ekstensi berkas (double-check, mencegah MIME spoofing)
-    const extension = file.name.split(".").pop()?.toLowerCase() ?? "";
-    if (!ALLOWED_EXTENSIONS.includes(extension)) {
-      return NextResponse.json(
-        { error: "Ekstensi berkas tidak diizinkan. Gunakan .jpg, .jpeg, .png, atau .webp." },
-        { status: 400 }
-      );
-    }
-
-    // Penamaan berkas yang aman: sanitize + timestamp untuk keunikan
-    const baseName = file.name
-      .replace(/\.[^/.]+$/, "")
-      .toLowerCase()
-      .replace(/[^a-z0-9_-]/g, "-")
-      .replace(/-+/g, "-")
-      .slice(0, 40);
-
-    const safeFileName = `${Date.now()}-${baseName}.${extension}`;
 
     const { data, error } = await supabase.storage
       .from("website-media")
-      .upload(safeFileName, file, {
+      .upload(validation.safeFilename, fileBytes, {
         cacheControl: "3600",
         upsert: false,
         contentType: file.type,
       });
 
     if (error) {
-      return NextResponse.json({ error: error.message }, { status: 500 });
+      console.error("[Admin Media Upload Error]:", error.message);
+      return NextResponse.json({ error: "Gagal mengunggah berkas ke penyimpanan media." }, { status: 500 });
     }
 
     const { data: publicUrlData } = supabase.storage
@@ -121,6 +102,13 @@ export async function DELETE(request: NextRequest) {
       return NextResponse.json({ error: "Sesi admin tidak sah." }, { status: 401 });
     }
 
+    if (auth.role !== "superadmin" && auth.role !== "admin") {
+      return NextResponse.json(
+        { error: "Peran Editor tidak memiliki izin untuk menghapus berkas media." },
+        { status: 403 }
+      );
+    }
+
     const { supabase } = auth;
 
     // Gunakan query param "name" (konsisten dengan admin/media page.tsx)
@@ -142,7 +130,8 @@ export async function DELETE(request: NextRequest) {
       .remove([safeFilename]);
 
     if (error) {
-      return NextResponse.json({ error: error.message }, { status: 500 });
+      console.error("[Admin Media DELETE Error]:", error.message);
+      return NextResponse.json({ error: "Gagal menghapus berkas media." }, { status: 500 });
     }
 
     return NextResponse.json({ success: true, message: "Berkas berhasil dihapus." });

@@ -109,21 +109,21 @@ export default function GuidePage() {
 
               <div className="space-y-6 text-sm text-slate-700 leading-relaxed">
                 <div>
-                  <h3 className="text-base font-bold text-slate-900 mb-2">Pilihan A: Menggunakan Setup Installer (.exe)</h3>
+                  <h3 className="text-base font-bold text-slate-900 mb-2">Instalasi Awal Menggunakan Setup Installer (.exe)</h3>
                   <ol className="list-decimal list-inside space-y-2 text-slate-600 pl-1">
-                    <li>Unduh file <code className="bg-slate-100 px-1.5 py-0.5 rounded text-slate-800 font-mono text-xs">KRONABEL_Setup_v1.2.4.exe</code>.</li>
+                    <li>Unduh file <code className="bg-slate-100 px-1.5 py-0.5 rounded text-slate-800 font-mono text-xs">KRONABEL_Setup_v1.2.5.exe</code>.</li>
                     <li>Klik dua kali pada file tersebut. Jika muncul layar biru Windows Defender SmartScreen, klik <strong>More info</strong> lalu klik <strong>Run anyway</strong>.</li>
-                    <li>Ikuti wizard instalasi Inno Setup. Anda dapat memilih opsi untuk membuat ikon di Desktop.</li>
+                    <li>Ikuti wizard instalasi Inno Setup. Anda dapat memilih opsi untuk membuat ikon di Desktop dan menjalankan KRONABEL saat Windows menyala.</li>
                     <li>Klik <strong>Finish</strong> dan aplikasi akan langsung berjalan.</li>
                   </ol>
                 </div>
 
                 <div>
-                  <h3 className="text-base font-bold text-slate-900 mb-2">Pilihan B: Menggunakan Portable ZIP (.zip)</h3>
+                  <h3 className="text-base font-bold text-slate-900 mb-2">Pembaruan Versi (Upgrade dari Versi Sebelumnya)</h3>
                   <ol className="list-decimal list-inside space-y-2 text-slate-600 pl-1">
-                    <li>Unduh file <code className="bg-slate-100 px-1.5 py-0.5 rounded text-slate-800 font-mono text-xs">KRONABEL_Portable_v1.2.4.zip</code>.</li>
-                    <li>Klik kanan file ZIP &rarr; <strong>Extract All...</strong> ke direktori yang Anda inginkan (misalnya <code className="bg-slate-100 px-1.5 py-0.5 rounded text-slate-800 font-mono text-xs">D:\BelSekolah</code> atau di USB Flashdisk).</li>
-                    <li>Buka folder hasil ekstrak dan jalankan <code className="bg-slate-100 px-1.5 py-0.5 rounded text-slate-800 font-mono text-xs">KRONABEL.exe</code>.</li>
+                    <li>Jalankan file <code className="bg-slate-100 px-1.5 py-0.5 rounded text-slate-800 font-mono text-xs">KRONABEL_Setup_v1.2.5.exe</code> secara langsung tanpa perlu menghapus instalasi lama secara manual.</li>
+                    <li>Installer akan menutup proses KRONABEL yang sedang aktif secara aman sebelum memperbarui berkas aplikasi.</li>
+                    <li>Seluruh jadwal bel, profil, suara kustom, background, dan riwayat di <code className="bg-slate-100 px-1.5 py-0.5 rounded text-slate-800 font-mono text-xs">%APPDATA%\KRONABEL</code> tetap terjaga dan tidak terhapus.</li>
                   </ol>
                 </div>
 

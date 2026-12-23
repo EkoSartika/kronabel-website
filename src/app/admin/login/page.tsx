@@ -4,11 +4,12 @@ import React, { useState, Suspense } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Lock, Mail, ArrowRight, AlertCircle, ShieldCheck } from "lucide-react";
+import { sanitizeAdminNextPath } from "@/lib/security/redirect";
 
 function LoginFormContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const nextUrl = searchParams.get("next") || "/admin";
+  const nextUrl = sanitizeAdminNextPath(searchParams.get("next"), "/admin");
   const errorParam = searchParams.get("error");
 
   const [email, setEmail] = useState("");
@@ -40,7 +41,7 @@ function LoginFormContent() {
         return;
       }
 
-      router.push(nextUrl);
+      router.push(sanitizeAdminNextPath(nextUrl, "/admin"));
       router.refresh();
     } catch {
       setErrorMessage("Terjadi kesalahan jaringan. Pastikan koneksi internet stabil.");

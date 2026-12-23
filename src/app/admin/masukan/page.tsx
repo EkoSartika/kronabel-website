@@ -43,14 +43,14 @@ export default function AdminFeedbackPage() {
       if (statusFilter !== "all") params.set("status", statusFilter);
       if (categoryFilter !== "all") params.set("category", categoryFilter);
       if (searchQuery.trim()) params.set("search", searchQuery.trim());
+      params.set("page", page.toString());
       params.set("limit", pageSize.toString());
-      params.set("offset", ((page - 1) * pageSize).toString());
 
       const res = await fetch(`/api/admin/feedback?${params.toString()}`);
       const data = await res.json();
 
       if (res.ok) {
-        setFeedbacks(data.feedbacks || []);
+        setFeedbacks(data.feedbacks || data.feedback || []);
         setTotalCount(data.total || 0);
       } else {
         showToast(data.error || "Gagal memuat daftar masukan.", "error");

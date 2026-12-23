@@ -42,7 +42,7 @@ export default function AdminContentPage() {
     heading: SITE_CONFIG.brandName,
     tagline: `“${SITE_CONFIG.tagline}”`,
     description: SITE_CONFIG.description,
-    ctaDownloadText: "Unduh Gratis (v1.2.4)",
+    ctaDownloadText: `Unduh Gratis (v${SITE_CONFIG.release.latestVersion})`,
     ctaSupportText: "Dukung Pengembang",
     previewImage: "/images/screenshot_real_compact.png",
     status: "published" as "published" | "draft",
@@ -77,8 +77,6 @@ export default function AdminContentPage() {
     subtitle: "Gratis tanpa batasan durasi, tanpa iklan terselubung, dan berjalan langsung secara lokal (offline) di komputer Windows sekolah Anda.",
     installerDownloadUrl: SITE_CONFIG.release.installer.downloadUrl,
     installerSize: SITE_CONFIG.release.installer.size,
-    portableDownloadUrl: SITE_CONFIG.release.portable.downloadUrl,
-    portableSize: SITE_CONFIG.release.portable.size,
     status: "published" as "published" | "draft",
   });
 
@@ -557,7 +555,7 @@ export default function AdminContentPage() {
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <div>
                 <h2 className="text-lg font-bold text-slate-900">Pengaturan Pusat Unduhan</h2>
-                <p className="text-xs text-slate-500">Tautan download berkas Setup Installer dan Portable ZIP</p>
+                <p className="text-xs text-slate-500">Tautan download berkas Setup Installer resmi (.exe)</p>
               </div>
               <button
                 onClick={() =>
@@ -630,30 +628,6 @@ export default function AdminContentPage() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                <div className="md:col-span-2 space-y-1.5">
-                  <label className="text-xs font-bold text-slate-700 block">URL Portable ZIP (.zip)</label>
-                  <input
-                    type="url"
-                    value={downloadContent.portableDownloadUrl}
-                    onChange={(e) =>
-                      setDownloadContent({ ...downloadContent, portableDownloadUrl: e.target.value })
-                    }
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-mono focus:ring-2 focus:ring-emerald-700 focus:outline-none"
-                  />
-                </div>
-                <div className="space-y-1.5">
-                  <label className="text-xs font-bold text-slate-700 block">Ukuran File Portable</label>
-                  <input
-                    type="text"
-                    value={downloadContent.portableSize}
-                    onChange={(e) =>
-                      setDownloadContent({ ...downloadContent, portableSize: e.target.value })
-                    }
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-mono focus:ring-2 focus:ring-emerald-700 focus:outline-none"
-                  />
-                </div>
-              </div>
             </div>
           </div>
         )}

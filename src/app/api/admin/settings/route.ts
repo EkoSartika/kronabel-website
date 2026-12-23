@@ -2,6 +2,9 @@ import { NextResponse, type NextRequest } from "next/server";
 import { revalidatePath } from "next/cache";
 import { getAuthenticatedAdmin } from "@/lib/supabase/server";
 
+const PUBLIC_SETTING_KEYS = new Set(["general", "donation", "release"]);
+const ALLOWED_SETTING_KEYS = new Set(["general", "donation", "release"]);
+
 export async function GET() {
   try {
     const auth = await getAuthenticatedAdmin();
@@ -12,7 +15,8 @@ export async function GET() {
     const { supabase } = auth;
     const { data, error } = await supabase.from("site_settings").select("*");
     if (error) {
-      return NextResponse.json({ error: error.message }, { status: 500 });
+      console.error("[Admin Settings GET Error]:", error.message);
+      return NextResponse.json({ error: "Gagal memuat pengaturan website." }, { status: 500 });
     }
 
     const settingsMap: Record<string, unknown> = {};
@@ -43,17 +47,24 @@ export async function POST(request: NextRequest) {
 
     const { supabase, user } = auth;
     const body = await request.json();
-    const { key, value, description } = body;
+    const { key, value, description, is_public } = body;
 
-    if (!key || value === undefined) {
-      return NextResponse.json({ error: "Parameter key dan value wajib diisi." }, { status: 400 });
+    if (!key || typeof key !== "string" || !ALLOWED_SETTING_KEYS.has(key) || value === undefined || typeof value !== "object" || value === null || Array.isArray(value)) {
+      return NextResponse.json(
+        { error: "Parameter key harus berupa 'general', 'donation', atau 'release' dengan value objek JSONB." },
+        { status: 400 }
+      );
     }
+
+    const resolvedIsPublic =
+      typeof is_public === "boolean" ? is_public : PUBLIC_SETTING_KEYS.has(key);
 
     const { data, error } = await supabase
       .from("site_settings")
       .upsert({
         key,
         value,
+        is_public: resolvedIsPublic,
         description: description || null,
         updated_at: new Date().toISOString(),
         updated_by: user.id,
@@ -62,7 +73,8 @@ export async function POST(request: NextRequest) {
       .single();
 
     if (error) {
-      return NextResponse.json({ error: error.message }, { status: 500 });
+      console.error("[Admin Settings POST Error]:", error.message);
+      return NextResponse.json({ error: "Gagal menyimpan pengaturan ke database." }, { status: 500 });
     }
 
     try {

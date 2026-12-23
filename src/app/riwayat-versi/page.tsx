@@ -33,11 +33,53 @@ export const metadata: Metadata = {
 export default function ChangelogPage() {
   const versions = [
     {
-      version: "1.2.4",
-      date: "2 November 2026",
+      version: "1.2.5",
+      date: "23 Desember 2026",
       badge: "Rilis Terbaru (Stabil)",
       badgeColor: "bg-emerald-100 text-emerald-900 border-emerald-300",
       isLatest: true,
+      title: "Pengerasan Keamanan Data, Responsivitas Multi-DPI & Perbaikan Uninstall",
+      summary:
+        "Rilis stabilisasi menyeluruh untuk Windows 10 dan Windows 11 (64-bit) yang menyempurnakan keandalan proses uninstall dan upgrade, perlindungan migrasi data pengguna, adaptasi tata letak lintas resolusi serta Windows Display Scaling, keandalan penjadwalan bel, dan konsolidasi distribusi resmi melalui Windows Setup Installer (.exe).",
+      changes: [
+        {
+          category: "Keandalan Installer, Upgrade & Uninstall (Perbaikan PT-08)",
+          items: [
+            "Penyempurnaan mekanisme uninstall pada Inno Setup agar menutup proses KRONABEL.exe yang berjalan secara aman sebelum membersihkan direktori instalasi sehingga tidak ada berkas sisa yang terkunci.",
+            "Mempertahankan AppId instalasi resmi sehingga upgrade dari versi sebelumnya berjalan in-place tanpa membuat entri ganda di Windows Installed Apps.",
+            "Konsolidasi distribusi resmi khusus menggunakan Windows Setup Installer (KRONABEL_Setup_v1.2.5.exe); paket Portable ZIP ditiadakan mulai versi v1.2.5 sesuai keputusan rilis resmi.",
+          ],
+        },
+        {
+          category: "Integritas Data, Backup & Pengaturan Audio",
+          items: [
+            "Pengamanan penuh direktori data pengguna (%APPDATA%\\KRONABEL) mencakup database SQLite, profil jadwal, riwayat bel, suara kustom, dan background saat upgrade maupun uninstall.",
+            "Pemuatan volume audio tersimpan saat startup, penerapan kebijakan antrean/interupsi pemutaran (interrupt, queue, reject), dan opsi konfirmasi bel manual.",
+            "Mempertahankan seluruh dukungan speaker eksternal jack 3,5 mm, pemilihan output otomatis maupun manual, Segarkan Perangkat, dan Tes Suara.",
+          ],
+        },
+        {
+          category: "Responsivitas Multi-DPI & Ketepatan Scheduler",
+          items: [
+            "Penyesuaian DPI Awareness dan layout Qt responsif agar proporsi tampilan tetap rapi pada berbagai resolusi layar serta Display Scaling Windows (100%–175%).",
+            "Penyempurnaan jendela toleransi scheduler dan idempotensi jadwal harian agar perubahan jam bel di hari yang sama tetap berbunyi tepat satu kali.",
+          ],
+        },
+        {
+          category: "Paket Distribusi Resmi v1.2.5",
+          items: [
+            "Paket Setup Installer Resmi: KRONABEL_Setup_v1.2.5.exe (45.67 MB / 47.884.739 bytes, SHA-256: 115776e7f45b9fb9dff54117bd5db622e07590cefdd4c15aa806ece8f4c58122).",
+            "Distribusi resmi tersedia secara eksklusif melalui installer Windows (.exe) bebas biaya lisensi di GitHub Releases.",
+          ],
+        },
+      ],
+    },
+    {
+      version: "1.2.4",
+      date: "2 November 2026",
+      badge: "Stabil",
+      badgeColor: "bg-slate-100 text-slate-800 border-slate-300",
+      isLatest: false,
       title: "Rebranding Identitas Resmi Kronabel & Penyelarasan Ekosistem Windows",
       summary:
         "Penyelarasan menyeluruh nama aplikasi menjadi Kronabel pada seluruh sistem operasi Windows (Windows Installed Apps, Add or Remove Programs, Start Menu, Desktop Shortcut, dan jendela aplikasi), pengaktifan kedua checkbox installer secara default, pembaruan nama berkas biner KRONABEL.exe, pemeliharaan kompatibilitas upgrade in-place tanpa entri ganda, serta migrasi data pengguna otomatis tanpa kehilangan jadwal maupun audio.",

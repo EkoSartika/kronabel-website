@@ -8,14 +8,8 @@ import { ShieldCheck, Mail, Lock, User, KeyRound, AlertCircle, CheckCircle2, Arr
 interface SetupStatus {
   configured: boolean;
   connected?: boolean;
-  projectHost?: string;
-  hasSetupSecret?: boolean;
-  adminCount?: number;
   isSetupLocked?: boolean;
-  userGuidance?: string;
-  errorCategory?: string;
-  code?: string | null;
-  message?: string | null;
+  message?: string;
   error?: string;
 }
 
@@ -123,7 +117,9 @@ export default function AdminSetupPage() {
               <span>Database Terhubung</span>
             </div>
             <p className="text-[11px] text-emerald-800">
-              Target Project: <code className="font-mono bg-emerald-100/70 px-1 py-0.5 rounded">{status.projectHost}</code>
+              {status.isSetupLocked
+                ? "Sistem sudah memiliki administrator aktif. Formulir inisialisasi dinonaktifkan."
+                : "Database siap untuk inisialisasi akun administrator pertama dengan ADMIN_SETUP_SECRET."}
             </p>
           </div>
         ) : status && !status.connected ? (
@@ -142,21 +138,9 @@ export default function AdminSetupPage() {
                 <span>Cek Ulang</span>
               </button>
             </div>
-            {status.projectHost && (
-              <p className="text-[11px] text-slate-600">
-                Project terpasang di Vercel: <code className="font-mono bg-white px-1.5 py-0.5 rounded border border-red-200 text-slate-800 font-semibold">{status.projectHost}</code>
-              </p>
-            )}
-            {status.userGuidance && (
-              <p className="leading-relaxed text-[11px] text-red-800 font-medium bg-white/70 p-2 rounded-xl border border-red-100">
-                {status.userGuidance}
-              </p>
-            )}
-            {status.code && (
-              <p className="text-[10px] text-slate-500 font-mono">
-                Error Code: {status.code}
-              </p>
-            )}
+            <p className="leading-relaxed text-[11px] text-red-800 font-medium bg-white/70 p-2 rounded-xl border border-red-100">
+              {status.message || status.error || "Periksa konfigurasi environment variables Supabase pada server."}
+            </p>
           </div>
         ) : null}
 
@@ -259,15 +243,16 @@ export default function AdminSetupPage() {
 
           <div className="space-y-1.5 pt-1">
             <label className="text-xs font-bold text-slate-700 block">
-              Setup Secret Token (Opsional, jika diatur di .env)
+              Setup Secret Token (Wajib — ADMIN_SETUP_SECRET)
             </label>
             <div className="relative">
               <KeyRound className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
               <input
-                type="text"
+                type="password"
+                required
                 value={setupSecret}
                 onChange={(e) => setSetupSecret(e.target.value)}
-                placeholder="Isi jika variabel ADMIN_SETUP_SECRET diatur"
+                placeholder="Masukkan token ADMIN_SETUP_SECRET dari environment server"
                 className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-700 focus:border-transparent transition-all font-mono"
               />
             </div>

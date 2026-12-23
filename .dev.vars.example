@@ -1,0 +1,14 @@
+# =============================================================================
+# KRONABEL WEBSITE — CLOUDFLARE WORKERS LOCAL RUNTIME (.dev.vars.example)
+# Salin menjadi `.dev.vars` untuk pengujian `npm run preview:cf` lokal.
+# JANGAN PERNAH meng-commit `.dev.vars` atau memasukkan nilai rahasia di sini.
+# Untuk preview/production Cloudflare, set rahasia melalui `wrangler secret put`
+# atau Cloudflare Workers Dashboard -> Settings -> Variables and Secrets.
+# =============================================================================
+
+NEXTJS_ENV=development
+NEXT_PUBLIC_SUPABASE_URL=https://your-project-id.supabase.co
+NEXT_PUBLIC_SUPABASE_ANON_KEY=replace-with-supabase-anon-public-key
+SUPABASE_SERVICE_ROLE_KEY=replace-with-supabase-service-role-key
+ADMIN_SETUP_SECRET=replace-with-strong-random-admin-setup-secret
+RATE_LIMIT_SALT=replace-with-strong-random-rate-limit-salt

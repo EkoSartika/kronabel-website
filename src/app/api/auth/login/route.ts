@@ -1,8 +1,28 @@
-import { NextResponse } from "next/server";
+import { NextResponse, type NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import {
+  checkRateLimit,
+  extractClientIdentifier,
+  hashClientIdentifier,
+} from "@/lib/security/rate-limit";
 
-export async function POST(request: Request) {
+export async function POST(request: NextRequest) {
   try {
+    const clientIp = extractClientIdentifier(request.headers);
+    const ipHash = hashClientIdentifier(clientIp);
+    const rl = checkRateLimit(`auth-login:${ipHash}`, 5, 15 * 60 * 1000);
+    if (!rl.allowed) {
+      return NextResponse.json(
+        {
+          error: `Terlalu banyak percobaan masuk gagal. Silakan tunggu ${rl.retryAfterSeconds} detik sebelum mencoba kembali.`,
+        },
+        {
+          status: 429,
+          headers: { "Retry-After": String(rl.retryAfterSeconds) },
+        }
+      );
+    }
+
     const { email, password } = await request.json();
 
     if (!email || !password) {
