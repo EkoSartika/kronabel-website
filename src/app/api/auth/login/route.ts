@@ -106,6 +106,21 @@ export async function POST(request: NextRequest) {
         );
       }
 
+      // Deteksi kegagalan koneksi jaringan ke Supabase (mis. mode preview terisolasi)
+      if (
+        lowerMsg.includes("fetch failed") ||
+        lowerMsg.includes("network") ||
+        authError?.name === "AuthRetryableFetchError"
+      ) {
+        return NextResponse.json(
+          {
+            error:
+              "Layanan autentikasi belum terhubung ke server database aktif.",
+          },
+          { status: 503 }
+        );
+      }
+
       // Default: kredensial salah (email atau kata sandi tidak cocok)
       return NextResponse.json(
         {

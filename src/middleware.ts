@@ -55,10 +55,14 @@ export async function middleware(request: NextRequest) {
     },
   });
 
-  // Ambil user saat ini untuk menyegarkan session cookie
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  // Ambil user saat ini untuk menyegarkan session cookie (fail-closed bila koneksi DB terisolasi/offline)
+  let user: { id: string } | null = null;
+  try {
+    const { data } = await supabase.auth.getUser();
+    user = data?.user ?? null;
+  } catch {
+    user = null;
+  }
 
   if (isProtectedAdminRoute) {
     if (!user) {
@@ -69,11 +73,17 @@ export async function middleware(request: NextRequest) {
     }
 
     // Verifikasi role admin dari tabel admin_users
-    const { data: adminData } = await supabase
-      .from("admin_users")
-      .select("role")
-      .eq("id", user.id)
-      .single();
+    let adminData: { role?: string } | null = null;
+    try {
+      const { data } = await supabase
+        .from("admin_users")
+        .select("role")
+        .eq("id", user.id)
+        .single();
+      adminData = data;
+    } catch {
+      adminData = null;
+    }
 
     if (!adminData) {
       const loginUrl = request.nextUrl.clone();

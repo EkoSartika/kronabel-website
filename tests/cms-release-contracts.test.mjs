@@ -144,3 +144,29 @@ test('Phase 3B Sync - Website synchronized to KRONABEL v1.2.5 official Installer
   const jsonLd = readRepoFile('src/components/JsonLd.tsx');
   assert.match(jsonLd, /"datePublished":\s*"2026-12-23"/);
 });
+
+test('Phase 8.2 Isolation - Preview workflow uses only Cloudflare secrets and isolated .invalid Supabase target', () => {
+  const workflow = readRepoFile('.github/workflows/cloudflare-free-preview.yml');
+  assert.match(workflow, /secrets\.CLOUDFLARE_API_TOKEN/);
+  assert.match(workflow, /secrets\.CLOUDFLARE_ACCOUNT_ID/);
+  assert.match(workflow, /--env preview/);
+  assert.ok(!workflow.includes('--env production'), 'Preview workflow must never target production');
+
+  for (const forbiddenSecretRef of [
+    'secrets.NEXT_PUBLIC_SUPABASE_URL',
+    'secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY',
+    'secrets.SUPABASE_SERVICE_ROLE_KEY',
+    'secrets.ADMIN_SETUP_SECRET',
+    'secrets.RATE_LIMIT_SALT',
+  ]) {
+    assert.ok(
+      !workflow.includes(forbiddenSecretRef),
+      `Preview workflow must NOT reference ${forbiddenSecretRef}`
+    );
+  }
+
+  const wranglerConfig = readRepoFile('wrangler.jsonc');
+  assert.match(wranglerConfig, /https:\/\/preview-isolated\.invalid/);
+  assert.ok(!wranglerConfig.includes('SUPABASE_SERVICE_ROLE_KEY'));
+  assert.ok(!wranglerConfig.includes('ADMIN_SETUP_SECRET'));
+});

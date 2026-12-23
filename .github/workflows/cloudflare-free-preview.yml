@@ -32,43 +32,22 @@ jobs:
       - name: Run ESLint
         run: npm run lint
 
-      - name: Build OpenNext Cloudflare bundle
+      - name: Build OpenNext Cloudflare bundle (Isolated Preview Mode — No Production DB)
         env:
           NEXTJS_ENV: preview
-          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
-          NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
-        run: |
-          if [ -z "$NEXT_PUBLIC_SUPABASE_URL" ] || [ -z "$NEXT_PUBLIC_SUPABASE_ANON_KEY" ]; then
-            echo "::error::NEXT_PUBLIC_SUPABASE_URL dan NEXT_PUBLIC_SUPABASE_ANON_KEY wajib disetel pada GitHub Repository Secrets."
-            exit 1
-          fi
-          npm run build:cf
+          NEXT_PUBLIC_SUPABASE_URL: "https://preview-isolated.invalid"
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: "preview-isolated-anon-key-not-active"
+        run: npm run build:cf
 
-      - name: Verify Cloudflare credentials & deploy preview Worker (URL sementara *.workers.dev)
+      - name: Deploy isolated preview Worker (*.workers.dev)
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
-          ADMIN_SETUP_SECRET: ${{ secrets.ADMIN_SETUP_SECRET }}
-          RATE_LIMIT_SALT: ${{ secrets.RATE_LIMIT_SALT }}
-          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
-          NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
         run: |
           if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
             echo "::error::CLOUDFLARE_API_TOKEN dan CLOUDFLARE_ACCOUNT_ID wajib disetel pada GitHub Repository Secrets."
             exit 1
           fi
-          if [ -z "$SUPABASE_SERVICE_ROLE_KEY" ] || [ -z "$ADMIN_SETUP_SECRET" ] || [ -z "$RATE_LIMIT_SALT" ]; then
-            echo "::error::SUPABASE_SERVICE_ROLE_KEY, ADMIN_SETUP_SECRET, dan RATE_LIMIT_SALT wajib disetel pada GitHub Repository Secrets."
-            exit 1
-          fi
 
-          # Deploy ke Worker preview sementara (kronabel-website-preview.*.workers.dev) — bukan production/custom domain
-          npx wrangler deploy --env preview \
-            --var "NEXT_PUBLIC_SUPABASE_URL:$NEXT_PUBLIC_SUPABASE_URL" \
-            --var "NEXT_PUBLIC_SUPABASE_ANON_KEY:$NEXT_PUBLIC_SUPABASE_ANON_KEY"
-
-          # Sinkronkan secret server-only langsung sebagai encrypted Worker Secrets
-          printf '%s' "$SUPABASE_SERVICE_ROLE_KEY" | npx wrangler secret put SUPABASE_SERVICE_ROLE_KEY --env preview
-          printf '%s' "$ADMIN_SETUP_SECRET" | npx wrangler secret put ADMIN_SETUP_SECRET --env preview
-          printf '%s' "$RATE_LIMIT_SALT" | npx wrangler secret put RATE_LIMIT_SALT --env preview
+          # Deploy khusus Worker preview sementara tanpa kredensial/secret Supabase produksi
+          npx wrangler deploy --env preview

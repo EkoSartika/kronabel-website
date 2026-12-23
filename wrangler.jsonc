@@ -32,7 +32,9 @@
         }
       ],
       "vars": {
-        "NEXTJS_ENV": "preview"
+        "NEXTJS_ENV": "preview",
+        "NEXT_PUBLIC_SUPABASE_URL": "https://preview-isolated.invalid",
+        "NEXT_PUBLIC_SUPABASE_ANON_KEY": "preview-isolated-anon-key-not-active"
       }
     },
     "production": {
