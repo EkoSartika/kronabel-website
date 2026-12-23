@@ -10,7 +10,20 @@ export async function POST(request: NextRequest) {
   try {
     const clientIp = extractClientIdentifier(request.headers);
     const ipHash = hashClientIdentifier(clientIp);
-    const rl = checkRateLimit(`auth-login:${ipHash}`, 5, 15 * 60 * 1000);
+    if (!ipHash) {
+      return NextResponse.json(
+        { error: "Konfigurasi pembatas keamanan server belum lengkap." },
+        { status: 503 }
+      );
+    }
+
+    const rl = await checkRateLimit(`auth-login:${ipHash}`, 5, 15 * 60 * 1000);
+    if (rl.unavailable) {
+      return NextResponse.json(
+        { error: "Layanan pembatas keamanan sementara tidak tersedia. Silakan coba beberapa saat lagi." },
+        { status: 503, headers: { "Retry-After": String(rl.retryAfterSeconds) } }
+      );
+    }
     if (!rl.allowed) {
       return NextResponse.json(
         {

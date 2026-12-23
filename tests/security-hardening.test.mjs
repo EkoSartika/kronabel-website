@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { DatabaseSync } from 'node:sqlite';
 
 import { sanitizeAdminNextPath } from '../src/lib/security/redirect.ts';
 import { verifySetupSecret } from '../src/lib/security/setup-secret.ts';
@@ -7,8 +8,59 @@ import {
   extractClientIdentifier,
   hashClientIdentifier,
   checkRateLimit,
-  resetRateLimitStoreForTests,
 } from '../src/lib/security/rate-limit.ts';
+import {
+  ensureRateLimitSchema,
+  consumeRateLimitSql,
+  purgeExpiredRateLimits,
+} from '../src/lib/security/rate-limit-sqlite.ts';
+
+function createMockSqliteNamespace() {
+  const dbs = new Map();
+  return {
+    getDb(name) {
+      if (!dbs.has(name)) {
+        const db = new DatabaseSync(':memory:');
+        const sqlAdapter = {
+          exec(query, ...bindings) {
+            const stmt = db.prepare(query);
+            if (/^\s*SELECT/i.test(query)) {
+              const rows = stmt.all(...bindings);
+              return { toArray: () => rows };
+            }
+            stmt.run(...bindings);
+            return { toArray: () => [] };
+          },
+        };
+        ensureRateLimitSchema(sqlAdapter);
+        dbs.set(name, sqlAdapter);
+      }
+      return dbs.get(name);
+    },
+    idFromName(name) {
+      return name;
+    },
+    get(id) {
+      const sqlAdapter = this.getDb(id);
+      return {
+        async fetch(_url, init) {
+          const body = JSON.parse(String(init?.body || '{}'));
+          const decision = consumeRateLimitSql(
+            sqlAdapter,
+            body.bucketKey,
+            body.limit,
+            body.windowMs,
+            body.now ?? Date.now()
+          );
+          return new Response(JSON.stringify(decision), {
+            status: 200,
+            headers: { 'content-type': 'application/json' },
+          });
+        },
+      };
+    },
+  };
+}
 import {
   detectImageMagicFormat,
   validateMediaUpload,
@@ -91,45 +143,139 @@ test('Phase 3A - Open redirect sanitation on admin next parameter', () => {
   }
 });
 
-test('Phase 3A - Rate limiter & reverse-proxy client IP extraction without static salt', () => {
-  // Right-most proxy hop wins on X-Forwarded-For to prevent client header spoofing
+test('Phase 11 - Rate limiter Durable Object SQLite, fail-closed, anti-spoofing & race safety', async () => {
+  // Cloudflare trusted IP header takes highest priority over attacker-spoofed x-vercel-forwarded-for / x-forwarded-for
+  const cfOverSpoof = new Headers({
+    'cf-connecting-ip': '203.0.113.99',
+    'x-vercel-forwarded-for': '198.51.100.1',
+    'x-forwarded-for': '1.2.3.4, 2.3.4.5',
+  });
+  assert.equal(extractClientIdentifier(cfOverSpoof), '203.0.113.99');
+
+  // Right-most proxy hop wins on X-Forwarded-For when CF header is absent
   const spoofedHeaders = new Headers({
     'x-forwarded-for': '1.2.3.4, 203.0.113.44',
   });
   assert.equal(extractClientIdentifier(spoofedHeaders), '203.0.113.44');
 
-  // Trusted Vercel proxy header takes priority
-  const vercelHeaders = new Headers({
-    'x-forwarded-for': '1.2.3.4',
-    'x-vercel-forwarded-for': '198.51.100.22',
-  });
-  assert.equal(extractClientIdentifier(vercelHeaders), '198.51.100.22');
+  // In strict Cloudflare trusted-proxy mode, all non-CF headers and User-Agent fallback are ignored
+  const prevProxyPlatform = process.env.TRUSTED_PROXY_PLATFORM;
+  process.env.TRUSTED_PROXY_PLATFORM = 'cloudflare';
+  assert.equal(
+    extractClientIdentifier(
+      new Headers({
+        'x-vercel-forwarded-for': '198.51.100.1',
+        'x-real-ip': '198.51.100.2',
+        'x-forwarded-for': '1.2.3.4',
+        'user-agent': 'SpoofedUA/1.0',
+      })
+    ),
+    'cf-edge-unidentified'
+  );
+  assert.equal(
+    extractClientIdentifier(
+      new Headers({
+        'cf-connecting-ip': '203.0.113.99',
+        'x-vercel-forwarded-for': '198.51.100.1',
+      })
+    ),
+    '203.0.113.99'
+  );
+  if (prevProxyPlatform === undefined) delete process.env.TRUSTED_PROXY_PLATFORM;
+  else process.env.TRUSTED_PROXY_PLATFORM = prevProxyPlatform;
 
-  // Hashing must produce 32-char hex HMAC and avoid plaintext exposure
-  const hash1 = hashClientIdentifier('198.51.100.22');
-  const hash2 = hashClientIdentifier('198.51.100.22');
-  const hashDiff = hashClientIdentifier('198.51.100.23');
-  assert.match(hash1, /^[a-f0-9]{32}$/);
+  // Missing salt must fail closed (null) rather than using static or per-isolate random salt
+  const savedVars = [
+    process.env.RATE_LIMIT_SALT,
+    process.env.ADMIN_SETUP_SECRET,
+    process.env.SUPABASE_SERVICE_ROLE_KEY,
+  ];
+  delete process.env.RATE_LIMIT_SALT;
+  delete process.env.ADMIN_SETUP_SECRET;
+  delete process.env.SUPABASE_SERVICE_ROLE_KEY;
+  assert.equal(hashClientIdentifier('198.51.100.22'), null);
+  process.env.RATE_LIMIT_SALT = savedVars[0] ?? '';
+  process.env.ADMIN_SETUP_SECRET = savedVars[1] ?? '';
+  process.env.SUPABASE_SERVICE_ROLE_KEY = savedVars[2] ?? '';
+
+  // Hashing with consistent server salt produces stable 32-char hex HMAC
+  const hash1 = hashClientIdentifier('198.51.100.22', 'test-consistent-salt-2026');
+  const hash2 = hashClientIdentifier('198.51.100.22', 'test-consistent-salt-2026');
+  const hashDiff = hashClientIdentifier('198.51.100.23', 'test-consistent-salt-2026');
+  assert.match(hash1 || '', /^[a-f0-9]{32}$/);
   assert.equal(hash1, hash2);
   assert.notEqual(hash1, hashDiff);
 
-  // Sliding window rate limit enforcement
-  resetRateLimitStoreForTests();
+  // Fail-closed when RATE_LIMITER binding is unavailable (no silent Map fallback)
+  const noBinding = await checkRateLimit('auth-login:missing-binding', 5, 60_000);
+  assert.equal(noBinding.allowed, false);
+  assert.equal(noBinding.unavailable, true);
+
+  // Fail-closed when Durable Object throws or returns HTTP 500
+  const failingNs = {
+    idFromName: (n) => n,
+    get: () => ({
+      async fetch() {
+        return new Response('DO Error', { status: 500 });
+      },
+    }),
+  };
+  const failedDo = await checkRateLimit('auth-login:failing-do', 5, 60_000, {
+    namespace: failingNs,
+  });
+  assert.equal(failedDo.allowed, false);
+  assert.equal(failedDo.unavailable, true);
+
+  // SQLite DO sliding-window enforcement, cross-isolate sharing & window expiry cleanup
+  const ns = createMockSqliteNamespace();
   const baseNow = 1_700_000_000_000;
+
+  // Simulate Isolate A consuming 3 attempts and Isolate B consuming 2 more (shared counter = 5)
   for (let i = 1; i <= 5; i += 1) {
-    const attempt = checkRateLimit('login:test-bucket', 5, 60_000, baseNow + i * 100);
+    const attempt = await checkRateLimit('auth-login:shared-ip', 5, 60_000, {
+      namespace: ns,
+      now: baseNow + i * 100,
+    });
     assert.equal(attempt.allowed, true, `Attempt ${i} should be allowed`);
+    assert.equal(attempt.remaining, 5 - i);
   }
 
-  const blocked = checkRateLimit('login:test-bucket', 5, 60_000, baseNow + 1000);
+  // 6th attempt rejected with accurate Retry-After
+  const blocked = await checkRateLimit('auth-login:shared-ip', 5, 60_000, {
+    namespace: ns,
+    now: baseNow + 1000,
+  });
   assert.equal(blocked.allowed, false);
   assert.equal(blocked.remaining, 0);
-  assert.ok(blocked.retryAfterSeconds >= 1);
+  assert.ok(blocked.retryAfterSeconds >= 58 && blocked.retryAfterSeconds <= 60);
 
-  // Resets after window expiry
-  const afterWindow = checkRateLimit('login:test-bucket', 5, 60_000, baseNow + 65_000);
+  // Resets and purges cleanly after window expiry
+  const afterWindow = await checkRateLimit('auth-login:shared-ip', 5, 60_000, {
+    namespace: ns,
+    now: baseNow + 65_000,
+  });
   assert.equal(afterWindow.allowed, true);
   assert.equal(afterWindow.remaining, 4);
+
+  // Direct purge helper removes all expired entries from SQLite storage
+  const dbAdapter = ns.getDb('auth-login:shared-ip');
+  purgeExpiredRateLimits(dbAdapter, baseNow + 200_000);
+  const rowsLeft = dbAdapter.exec('SELECT COUNT(*) AS c FROM rate_limits').toArray();
+  assert.equal(rowsLeft[0].c, 0);
+
+  // Parallel concurrency test (20 simultaneous requests) — exact atomic 5 allowed, 15 blocked
+  const concurrentResults = await Promise.all(
+    Array.from({ length: 20 }, () =>
+      checkRateLimit('admin-setup:concurrent-ip', 5, 900_000, {
+        namespace: ns,
+        now: baseNow + 500,
+      })
+    )
+  );
+  const allowedCount = concurrentResults.filter((r) => r.allowed).length;
+  const rejectedCount = concurrentResults.filter((r) => !r.allowed && !r.unavailable).length;
+  assert.equal(allowedCount, 5, 'Concurrent burst must allow strictly 5 requests');
+  assert.equal(rejectedCount, 15, 'Concurrent burst must block strictly 15 excess requests');
 });
 
 test('Phase 3A - Media upload magic bytes, SVG/ICO block, spoofing & size validation', () => {

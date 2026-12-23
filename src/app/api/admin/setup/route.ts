@@ -83,7 +83,20 @@ export async function POST(request: Request) {
   try {
     const clientIp = extractClientIdentifier(request.headers);
     const ipHash = hashClientIdentifier(clientIp);
-    const rl = checkRateLimit(`admin-setup:${ipHash}`, 5, 15 * 60 * 1000);
+    if (!ipHash) {
+      return NextResponse.json(
+        { error: "Konfigurasi pembatas keamanan server belum lengkap." },
+        { status: 503 }
+      );
+    }
+
+    const rl = await checkRateLimit(`admin-setup:${ipHash}`, 5, 15 * 60 * 1000);
+    if (rl.unavailable) {
+      return NextResponse.json(
+        { error: "Layanan pembatas keamanan sementara tidak tersedia. Silakan coba beberapa saat lagi." },
+        { status: 503, headers: { "Retry-After": String(rl.retryAfterSeconds) } }
+      );
+    }
     if (!rl.allowed) {
       return NextResponse.json(
         { error: `Terlalu banyak percobaan setup. Coba lagi dalam ${rl.retryAfterSeconds} detik.` },

@@ -1,7 +1,7 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "kronabel-website",
-  "main": ".open-next/worker.js",
+  "main": "./worker.ts",
   "workers_dev": true,
   "compatibility_date": "2026-12-01",
   "compatibility_flags": [
@@ -18,6 +18,22 @@
       "service": "kronabel-website"
     }
   ],
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "RATE_LIMITER",
+        "class_name": "RateLimiterDO"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": [
+        "RateLimiterDO"
+      ]
+    }
+  ],
   "vars": {
     "NEXTJS_ENV": "development"
   },
@@ -31,10 +47,20 @@
           "service": "kronabel-website-preview"
         }
       ],
+      "durable_objects": {
+        "bindings": [
+          {
+            "name": "RATE_LIMITER",
+            "class_name": "RateLimiterDO"
+          }
+        ]
+      },
       "vars": {
         "NEXTJS_ENV": "preview",
+        "TRUSTED_PROXY_PLATFORM": "cloudflare",
         "NEXT_PUBLIC_SUPABASE_URL": "https://preview-isolated.invalid",
-        "NEXT_PUBLIC_SUPABASE_ANON_KEY": "preview-isolated-anon-key-not-active"
+        "NEXT_PUBLIC_SUPABASE_ANON_KEY": "preview-isolated-anon-key-not-active",
+        "RATE_LIMIT_SALT": "preview-isolated-rate-limit-salt-not-production"
       }
     },
     "production": {
@@ -46,8 +72,17 @@
           "service": "kronabel-website"
         }
       ],
+      "durable_objects": {
+        "bindings": [
+          {
+            "name": "RATE_LIMITER",
+            "class_name": "RateLimiterDO"
+          }
+        ]
+      },
       "vars": {
-        "NEXTJS_ENV": "production"
+        "NEXTJS_ENV": "production",
+        "TRUSTED_PROXY_PLATFORM": "cloudflare"
       }
     }
   }

@@ -1,56 +1,65 @@
-import { createHmac, randomBytes } from "node:crypto";
+import { createHmac } from "node:crypto";
 
-interface HeaderLookup {
+export interface HeaderLookup {
   get(name: string): string | null;
 }
 
-interface RateLimitBucket {
-  count: number;
-  resetAt: number;
+export interface DurableObjectStubLike {
+  fetch(input: string | Request, init?: RequestInit): Promise<Response>;
 }
 
-const globalForRateLimit = globalThis as unknown as {
-  __kronabelRateLimitStore?: Map<string, RateLimitBucket>;
-  __kronabelEphemeralSalt?: string;
-};
-
-function getRateLimitStore(): Map<string, RateLimitBucket> {
-  if (!globalForRateLimit.__kronabelRateLimitStore) {
-    globalForRateLimit.__kronabelRateLimitStore = new Map();
-  }
-  return globalForRateLimit.__kronabelRateLimitStore;
+export interface DurableObjectNamespaceLike {
+  idFromName(name: string): unknown;
+  get(id: unknown): DurableObjectStubLike;
 }
 
-function getServerRateLimitSalt(): string {
-  const envSalt =
+export interface RateLimitResult {
+  allowed: boolean;
+  remaining: number;
+  retryAfterSeconds: number;
+  unavailable?: boolean;
+}
+
+export interface CheckRateLimitOptions {
+  namespace?: DurableObjectNamespaceLike;
+  now?: number;
+}
+
+function getServerRateLimitSalt(explicitSalt?: string): string | null {
+  const candidate =
+    explicitSalt?.trim() ||
     process.env.RATE_LIMIT_SALT?.trim() ||
     process.env.ADMIN_SETUP_SECRET?.trim() ||
-    process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
+    process.env.SUPABASE_SERVICE_ROLE_KEY?.trim() ||
+    "";
 
-  if (envSalt) {
-    return envSalt;
-  }
-
-  // Fallback acak per proses agar tidak pernah menggunakan salt statis di kode sumber
-  if (!globalForRateLimit.__kronabelEphemeralSalt) {
-    globalForRateLimit.__kronabelEphemeralSalt = randomBytes(32).toString("hex");
-  }
-  return globalForRateLimit.__kronabelEphemeralSalt;
+  return candidate || null;
 }
 
 /**
- * Mengambil identitas IP klien secara aman di balik reverse proxy (Vercel/Cloudflare/Nginx)
- * tanpa langsung mempercayai elemen kiri X-Forwarded-For yang mudah dipalsukan klien.
+ * Mengambil identitas IP klien secara aman di balik reverse proxy.
+ * Ketika `TRUSTED_PROXY_PLATFORM=cloudflare` aktif (Worker preview & production),
+ * fungsi HANYA mempercayai `cf-connecting-ip` yang ditimpa oleh Cloudflare Edge dan
+ * mengabaikan seluruh header forwarding lain yang dapat dipalsukan klien (`x-vercel-forwarded-for`,
+ * `x-real-ip`, `x-forwarded-for`, `user-agent`).
  */
 export function extractClientIdentifier(headers: HeaderLookup): string {
-  const vercelIp = headers.get("x-vercel-forwarded-for")?.split(",").pop()?.trim();
-  if (vercelIp) return vercelIp;
-
+  const proxyPlatform = process.env.TRUSTED_PROXY_PLATFORM?.trim().toLowerCase();
   const cfIp = headers.get("cf-connecting-ip")?.trim();
-  if (cfIp) return cfIp;
+
+  if (proxyPlatform === "cloudflare") {
+    if (cfIp) return cfIp.slice(0, 128);
+    // Abaikan seluruh header lain agar spoofing IP tidak dimungkinkan bila cf-connecting-ip absen
+    return "cf-edge-unidentified";
+  }
+
+  if (cfIp) return cfIp.slice(0, 128);
+
+  const vercelIp = headers.get("x-vercel-forwarded-for")?.split(",").pop()?.trim();
+  if (vercelIp) return vercelIp.slice(0, 128);
 
   const realIp = headers.get("x-real-ip")?.trim();
-  if (realIp) return realIp;
+  if (realIp) return realIp.slice(0, 128);
 
   const forwarded = headers.get("x-forwarded-for");
   if (forwarded) {
@@ -59,70 +68,137 @@ export function extractClientIdentifier(headers: HeaderLookup): string {
       .map((part) => part.trim())
       .filter(Boolean);
     if (parts.length > 0) {
-      // Ambil IP paling kanan yang ditambahkan oleh hop proxy terakhir sebelum app
-      return parts[parts.length - 1];
+      return parts[parts.length - 1].slice(0, 128);
     }
   }
 
-  // Jika berjalan tanpa header proxy (mis. dev lokal), bedakan berdasarkan user-agent agar tidak bentrok ke satu IP statis
   const ua = headers.get("user-agent")?.trim() || "no-ua";
   return `direct:${ua.slice(0, 80)}`;
 }
 
 /**
- * Menghasilkan hash non-reversible dari identitas klien memakai HMAC-SHA256 + salt server.
+ * Menghasilkan hash HMAC-SHA256 non-reversible dari identitas klien memakai salt server konsisten.
+ * Mengembalikan `null` bila salt tidak tersedia di server (fail-closed, tanpa fallback statis atau acak per-isolate).
  */
-export function hashClientIdentifier(identifier: string): string {
-  const salt = getServerRateLimitSalt();
-  return createHmac("sha256", salt).update(identifier, "utf8").digest("hex").slice(0, 32);
+export function hashClientIdentifier(
+  identifier: string,
+  explicitSalt?: string
+): string | null {
+  const salt = getServerRateLimitSalt(explicitSalt);
+  if (!salt) {
+    return null;
+  }
+
+  return createHmac("sha256", salt)
+    .update(identifier, "utf8")
+    .digest("hex")
+    .slice(0, 32);
+}
+
+async function resolveRateLimiterNamespace(
+  injected?: DurableObjectNamespaceLike
+): Promise<DurableObjectNamespaceLike | null> {
+  if (injected) {
+    return injected;
+  }
+
+  try {
+    const { getCloudflareContext } = await import("@opennextjs/cloudflare");
+    const context = await getCloudflareContext({ async: true });
+    const binding = (context?.env as { RATE_LIMITER?: DurableObjectNamespaceLike } | undefined)
+      ?.RATE_LIMITER;
+    return binding ?? null;
+  } catch {
+    return null;
+  }
 }
 
 /**
- * Rate limiter in-memory sliding window untuk proteksi endpoint autentikasi & fallback publik.
+ * Rate limiter terdistribusi menggunakan Cloudflare Durable Objects SQLite.
+ * Bersifat fail-closed: jika binding Durable Object tidak tersedia atau gagal diakses,
+ * permintaan ditolak dengan `unavailable: true` (HTTP 503) tanpa fallback diam-diam ke Map memori.
  */
-export function checkRateLimit(
+export async function checkRateLimit(
   bucketKey: string,
   limit: number,
   windowMs: number,
-  now: number = Date.now()
-): { allowed: boolean; remaining: number; retryAfterSeconds: number } {
-  const store = getRateLimitStore();
-
-  // Pembersihan entri kedaluwarsa secara berkala agar memori tetap bounded
-  if (store.size > 500) {
-    for (const [key, entry] of store.entries()) {
-      if (entry.resetAt <= now) {
-        store.delete(key);
-      }
-    }
-  }
-
-  const existing = store.get(bucketKey);
-  if (!existing || existing.resetAt <= now) {
-    store.set(bucketKey, { count: 1, resetAt: now + windowMs });
-    return {
-      allowed: true,
-      remaining: Math.max(0, limit - 1),
-      retryAfterSeconds: Math.ceil(windowMs / 1000),
-    };
-  }
-
-  if (existing.count >= limit) {
+  options?: CheckRateLimitOptions
+): Promise<RateLimitResult> {
+  const cleanKey = bucketKey.trim();
+  if (!cleanKey) {
     return {
       allowed: false,
       remaining: 0,
-      retryAfterSeconds: Math.max(1, Math.ceil((existing.resetAt - now) / 1000)),
+      retryAfterSeconds: 60,
+      unavailable: true,
     };
   }
 
-  existing.count += 1;
-  return {
-    allowed: true,
-    remaining: Math.max(0, limit - existing.count),
-    retryAfterSeconds: Math.max(1, Math.ceil((existing.resetAt - now) / 1000)),
-  };
-}
+  const namespace = await resolveRateLimiterNamespace(options?.namespace);
+  if (!namespace) {
+    console.error("[RateLimiter] Binding Durable Object RATE_LIMITER tidak tersedia (fail-closed).");
+    return {
+      allowed: false,
+      remaining: 0,
+      retryAfterSeconds: 60,
+      unavailable: true,
+    };
+  }
 
-export function resetRateLimitStoreForTests(): void {
-  getRateLimitStore().clear();
+  try {
+    const id = namespace.idFromName(cleanKey);
+    const stub = namespace.get(id);
+    const res = await stub.fetch("https://rate-limiter.internal/consume", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        bucketKey: cleanKey,
+        limit,
+        windowMs,
+        ...(typeof options?.now === "number" ? { now: options.now } : {}),
+      }),
+    });
+
+    if (!res.ok) {
+      console.error(`[RateLimiter] Durable Object merespons HTTP ${res.status} (fail-closed).`);
+      return {
+        allowed: false,
+        remaining: 0,
+        retryAfterSeconds: 60,
+        unavailable: true,
+      };
+    }
+
+    const data = (await res.json()) as Partial<RateLimitResult>;
+    if (
+      typeof data.allowed !== "boolean" ||
+      typeof data.remaining !== "number" ||
+      typeof data.retryAfterSeconds !== "number"
+    ) {
+      console.error("[RateLimiter] Respons Durable Object tidak valid (fail-closed).");
+      return {
+        allowed: false,
+        remaining: 0,
+        retryAfterSeconds: 60,
+        unavailable: true,
+      };
+    }
+
+    return {
+      allowed: data.allowed,
+      remaining: data.remaining,
+      retryAfterSeconds: Math.max(1, Math.ceil(data.retryAfterSeconds)),
+    };
+  } catch (err: unknown) {
+    console.error(
+      "[RateLimiter] Kegagalan komunikasi Durable Object (fail-closed):",
+      err instanceof Error ? err.message : String(err)
+    );
+    return {
+      allowed: false,
+      remaining: 0,
+      retryAfterSeconds: 60,
+      unavailable: true,
+    };
+  }
 }

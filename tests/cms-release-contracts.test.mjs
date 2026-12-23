@@ -170,3 +170,31 @@ test('Phase 8.2 Isolation - Preview workflow uses only Cloudflare secrets and is
   assert.ok(!wranglerConfig.includes('SUPABASE_SERVICE_ROLE_KEY'));
   assert.ok(!wranglerConfig.includes('ADMIN_SETUP_SECRET'));
 });
+
+test('Phase 11 Contracts - Durable Objects SQLite rate limiter replaces globalThis Map & fails closed', () => {
+  const rateLimitCode = readRepoFile('src/lib/security/rate-limit.ts');
+  assert.ok(!rateLimitCode.includes('__kronabelRateLimitStore'), 'globalThis Map store must be completely removed');
+  assert.ok(!rateLimitCode.includes('new Map'), 'In-memory Map must not exist in rate-limit.ts');
+  assert.match(rateLimitCode, /RATE_LIMITER/);
+  assert.match(rateLimitCode, /unavailable:\s*true/);
+
+  for (const caller of [
+    'src/app/api/auth/login/route.ts',
+    'src/app/api/admin/setup/route.ts',
+    'src/app/api/feedback/route.ts',
+  ]) {
+    const code = readRepoFile(caller);
+    assert.match(code, /await checkRateLimit\(/, `${caller} must await distributed checkRateLimit`);
+    assert.match(code, /\.unavailable/, `${caller} must handle unavailable fail-closed 503`);
+    assert.match(code, /Retry-After/, `${caller} must preserve Retry-After header`);
+  }
+
+  const wranglerConfig = readRepoFile('wrangler.jsonc');
+  assert.match(wranglerConfig, /"main":\s*"\.\/worker\.ts"/);
+  assert.match(wranglerConfig, /"name":\s*"RATE_LIMITER"/);
+  assert.match(wranglerConfig, /"class_name":\s*"RateLimiterDO"/);
+  assert.match(wranglerConfig, /"new_sqlite_classes":\s*\[\s*"RateLimiterDO"\s*\]/);
+
+  const customWorker = readRepoFile('worker.ts');
+  assert.match(customWorker, /export\s*\{\s*RateLimiterDO\s*\}/);
+});
