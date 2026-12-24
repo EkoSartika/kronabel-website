@@ -103,4 +103,6 @@ export interface MediaItem {
   };
   publicUrl: string;
   size?: number;
+  inUse?: boolean;
+  usedIn?: string[];
 }

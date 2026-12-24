@@ -6,6 +6,8 @@ import type {
   SettingKey,
 } from "@/types/cms";
 import { isValidEmailFormat, nowUtcIso } from "@/lib/db/sql-helpers";
+import { sanitizeMediaKey } from "@/lib/storage/r2";
+import { ALLOWED_MEDIA_EXTENSIONS } from "@/lib/security/media-validation";
 import {
   buildFeedbackDryRunPlan,
   executeFeedbackImportOnD1,
@@ -21,6 +23,278 @@ const VALID_CONTENT_STATUSES = new Set<ContentStatus>(["draft", "published"]);
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const LEGACY_MEDIA_URL_REGEX =
   /https?:\/\/[^\s"'`<>]+\/storage\/v1\/object\/public\/website-media\/([^\s"'`<>?#]+)/gi;
+const MAX_MEDIA_KEY_LENGTH = 128;
+
+const SHA256_K = new Uint32Array([
+  0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
+  0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
+  0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
+  0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
+  0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
+  0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
+  0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
+  0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2,
+]);
+
+function sha256HexSync(input: string): string {
+  const utf8 = new TextEncoder().encode(input);
+  const bitLen = utf8.length * 8;
+  const paddedLen = Math.ceil((utf8.length + 9) / 64) * 64;
+  const padded = new Uint8Array(paddedLen);
+  padded.set(utf8);
+  padded[utf8.length] = 0x80;
+  const view = new DataView(padded.buffer);
+  view.setUint32(paddedLen - 8, Math.floor(bitLen / 0x100000000), false);
+  view.setUint32(paddedLen - 4, bitLen >>> 0, false);
+
+  const h = new Uint32Array([
+    0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19,
+  ]);
+  const w = new Uint32Array(64);
+  const rotr = (n: number, x: number) => (x >>> n) | (x << (32 - n));
+
+  for (let offset = 0; offset < paddedLen; offset += 64) {
+    for (let i = 0; i < 16; i += 1) {
+      w[i] = view.getUint32(offset + i * 4, false);
+    }
+    for (let i = 16; i < 64; i += 1) {
+      const s0 = rotr(7, w[i - 15]) ^ rotr(18, w[i - 15]) ^ (w[i - 15] >>> 3);
+      const s1 = rotr(17, w[i - 2]) ^ rotr(19, w[i - 2]) ^ (w[i - 2] >>> 10);
+      w[i] = (w[i - 16] + s0 + w[i - 7] + s1) >>> 0;
+    }
+
+    let [a, b, c, d, e, f, g, hh] = h;
+    for (let i = 0; i < 64; i += 1) {
+      const S1 = rotr(6, e) ^ rotr(11, e) ^ rotr(25, e);
+      const ch = (e & f) ^ (~e & g);
+      const temp1 = (hh + S1 + ch + SHA256_K[i] + w[i]) >>> 0;
+      const S0 = rotr(2, a) ^ rotr(13, a) ^ rotr(22, a);
+      const maj = (a & b) ^ (a & c) ^ (b & c);
+      const temp2 = (S0 + maj) >>> 0;
+      hh = g;
+      g = f;
+      f = e;
+      e = (d + temp1) >>> 0;
+      d = c;
+      c = b;
+      b = a;
+      a = (temp1 + temp2) >>> 0;
+    }
+    h[0] = (h[0] + a) >>> 0;
+    h[1] = (h[1] + b) >>> 0;
+    h[2] = (h[2] + c) >>> 0;
+    h[3] = (h[3] + d) >>> 0;
+    h[4] = (h[4] + e) >>> 0;
+    h[5] = (h[5] + f) >>> 0;
+    h[6] = (h[6] + g) >>> 0;
+    h[7] = (h[7] + hh) >>> 0;
+  }
+
+  return Array.from(h)
+    .map((word) => word.toString(16).padStart(8, "0"))
+    .join("");
+}
+
+export interface LegacyMediaKeyNormalizationResult {
+  ok: boolean;
+  rawKey: string;
+  normalizedKey?: string;
+  transformed: boolean;
+  error?: string;
+}
+
+export interface LegacyMediaNormalizationTracker {
+  normalizedToRaw: Map<string, string>;
+  collisions: Array<{ normalizedKey: string; firstRawKey: string; secondRawKey: string }>;
+  invalidKeys: Array<{ rawKey: string; error: string }>;
+}
+
+export function createLegacyMediaNormalizationTracker(): LegacyMediaNormalizationTracker {
+  return {
+    normalizedToRaw: new Map<string, string>(),
+    collisions: [],
+    invalidKeys: [],
+  };
+}
+
+/**
+ * Menormalisasi key media legacy dari bucket Supabase `website-media` secara deterministik
+ * agar kompatibel dengan `sanitizeMediaKey()`, bebas path traversal/separator, <= 128 karakter,
+ * mempertahankan ekstensi gambar yang sah, serta menyertakan hash SHA-256 saat ditransformasi.
+ */
+export function normalizeLegacyMediaKey(
+  rawInput: string,
+  options?: { hashFn?: (input: string) => string }
+): LegacyMediaKeyNormalizationResult {
+  if (typeof rawInput !== "string" || !rawInput.trim()) {
+    return { ok: false, rawKey: String(rawInput ?? ""), transformed: false, error: "Key media kosong." };
+  }
+
+  let decoded = rawInput.trim();
+  try {
+    decoded = decodeURIComponent(decoded);
+  } catch {
+    return {
+      ok: false,
+      rawKey: rawInput,
+      transformed: false,
+      error: "Encoding URL key media tidak valid.",
+    };
+  }
+
+  if (decoded.includes("\0")) {
+    return {
+      ok: false,
+      rawKey: decoded,
+      transformed: false,
+      error: "Key media mengandung karakter null-byte yang dilarang.",
+    };
+  }
+
+  const stripped = decoded.replace(/^\/+/, "").trim();
+  if (!stripped) {
+    return { ok: false, rawKey: decoded, transformed: false, error: "Key media kosong." };
+  }
+
+  // Tolak segmen traversal `..` eksplisit maupun tersembunyi
+  if (/(^|[\\/])\.\.([\\/]|$)/.test(stripped) || stripped.includes("..")) {
+    return {
+      ok: false,
+      rawKey: decoded,
+      transformed: false,
+      error: `Key media '${decoded}' mengandung pola path traversal '..' yang dilarang.`,
+    };
+  }
+
+  const lastDot = stripped.lastIndexOf(".");
+  if (lastDot <= 0 || lastDot === stripped.length - 1) {
+    return {
+      ok: false,
+      rawKey: decoded,
+      transformed: false,
+      error: `Key media '${decoded}' tidak memiliki ekstensi berkas gambar yang valid.`,
+    };
+  }
+
+  const rawStem = stripped.slice(0, lastDot);
+  const rawExt = stripped.slice(lastDot + 1).toLowerCase();
+  if (
+    !ALLOWED_MEDIA_EXTENSIONS.includes(rawExt as (typeof ALLOWED_MEDIA_EXTENSIONS)[number])
+  ) {
+    return {
+      ok: false,
+      rawKey: decoded,
+      transformed: false,
+      error: `Ekstensi '.${rawExt}' pada '${decoded}' tidak diizinkan (wajib jpg, jpeg, png, atau webp).`,
+    };
+  }
+
+  // Jika key sudah bersih sesuai sanitizeMediaKey() dengan ekstensi lowercase sah, pertahankan
+  const directValid = sanitizeMediaKey(`${rawStem}.${rawExt}`);
+  if (directValid && rawStem + "." + rawExt === stripped && rawExt === stripped.slice(lastDot + 1)) {
+    return {
+      ok: true,
+      rawKey: stripped,
+      normalizedKey: directValid,
+      transformed: false,
+    };
+  }
+
+  // Transformasi deterministik: NFKD, ASCII-safe, rata subfolder, hash anti-benturan
+  const cleanStem = rawStem
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[\\/]+/g, "-")
+    .replace(/[^a-z0-9._-]+/g, "-")
+    .replace(/-+/g, "-")
+    .replace(/^[._-]+|[._-]+$/g, "");
+
+  let safeBase = cleanStem || "media";
+  if (!/^[a-z0-9]/.test(safeBase)) {
+    safeBase = `m-${safeBase}`;
+  }
+
+  const hashHex = (options?.hashFn ? options.hashFn(stripped) : sha256HexSync(stripped))
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, "")
+    .slice(0, 8) || "00000000";
+
+  const suffix = `-${hashHex}.${rawExt}`;
+  const maxStemLen = MAX_MEDIA_KEY_LENGTH - suffix.length;
+  let truncatedStem = safeBase.slice(0, Math.max(1, maxStemLen)).replace(/[._-]+$/g, "");
+  if (!truncatedStem || !/^[a-z0-9]/.test(truncatedStem)) {
+    truncatedStem = "media";
+  }
+
+  const candidate = `${truncatedStem}${suffix}`;
+  const verified = sanitizeMediaKey(candidate);
+  if (!verified) {
+    return {
+      ok: false,
+      rawKey: decoded,
+      transformed: true,
+      error: `Gagal menghasilkan key R2 aman untuk '${decoded}'.`,
+    };
+  }
+
+  return {
+    ok: true,
+    rawKey: stripped,
+    normalizedKey: verified,
+    transformed: true,
+  };
+}
+
+/**
+ * Memvalidasi daftar key media legacy sekaligus mendeteksi potensi collision hasil normalisasi
+ * tanpa pernah menimpa atau menggabungkan dua objek sumber yang berbeda.
+ */
+export function normalizeAndValidateLegacyMediaKeys(
+  rawKeys: readonly string[],
+  options?: { hashFn?: (input: string) => string }
+): {
+  mappings: Array<{ rawKey: string; normalizedKey: string; transformed: boolean }>;
+  collisions: Array<{ normalizedKey: string; firstRawKey: string; secondRawKey: string }>;
+  errors: string[];
+} {
+  const seenNormalized = new Map<string, string>();
+  const mappings: Array<{ rawKey: string; normalizedKey: string; transformed: boolean }> = [];
+  const collisions: Array<{ normalizedKey: string; firstRawKey: string; secondRawKey: string }> = [];
+  const errors: string[] = [];
+
+  for (const raw of rawKeys) {
+    const res = normalizeLegacyMediaKey(raw, options);
+    if (!res.ok || !res.normalizedKey) {
+      errors.push(res.error || `Key '${raw}' tidak valid.`);
+      continue;
+    }
+
+    const existingRaw = seenNormalized.get(res.normalizedKey);
+    if (existingRaw !== undefined && existingRaw !== res.rawKey) {
+      collisions.push({
+        normalizedKey: res.normalizedKey,
+        firstRawKey: existingRaw,
+        secondRawKey: res.rawKey,
+      });
+      errors.push(
+        `COLLISION media key '${res.normalizedKey}': objek '${existingRaw}' dan '${res.rawKey}' menghasilkan key yang sama.`
+      );
+      continue;
+    }
+
+    if (existingRaw === undefined) {
+      seenNormalized.set(res.normalizedKey, res.rawKey);
+      mappings.push({
+        rawKey: res.rawKey,
+        normalizedKey: res.normalizedKey,
+        transformed: res.transformed,
+      });
+    }
+  }
+
+  return { mappings, collisions, errors };
+}
 
 export interface NormalizedAdminSeedRow {
   id: string;
@@ -109,21 +383,42 @@ function normalizeIsoOrNow(raw: unknown, fallbackIso: string): string {
 
 export function rewriteLegacyMediaUrlsInValue(
   input: unknown,
-  collectedMediaKeys: Set<string>
+  collectedMediaKeys: Set<string>,
+  tracker?: LegacyMediaNormalizationTracker
 ): { value: unknown; rewriteCount: number } {
   if (typeof input === "string") {
     let count = 0;
     const updated = input.replace(LEGACY_MEDIA_URL_REGEX, (_full, encodedFile: string) => {
-      let decoded = encodedFile;
-      try {
-        decoded = decodeURIComponent(encodedFile);
-      } catch {
-        decoded = encodedFile;
+      const normalized = normalizeLegacyMediaKey(encodedFile);
+      if (!normalized.ok || !normalized.normalizedKey) {
+        if (tracker) {
+          tracker.invalidKeys.push({
+            rawKey: encodedFile,
+            error: normalized.error || "Key media legacy tidak valid.",
+          });
+        } else {
+          throw new Error(normalized.error || "Key media legacy tidak valid.");
+        }
+        return _full;
       }
-      const cleanKey = decoded.replace(/^\/+/, "");
-      collectedMediaKeys.add(cleanKey);
+
+      const finalKey = normalized.normalizedKey;
+      if (tracker) {
+        const prevRaw = tracker.normalizedToRaw.get(finalKey);
+        if (prevRaw !== undefined && prevRaw !== normalized.rawKey) {
+          tracker.collisions.push({
+            normalizedKey: finalKey,
+            firstRawKey: prevRaw,
+            secondRawKey: normalized.rawKey,
+          });
+        } else if (prevRaw === undefined) {
+          tracker.normalizedToRaw.set(finalKey, normalized.rawKey);
+        }
+      }
+
+      collectedMediaKeys.add(finalKey);
       count += 1;
-      return `/api/media/${encodeURIComponent(cleanKey)}`;
+      return `/api/media/${encodeURIComponent(finalKey)}`;
     });
     return { value: updated, rewriteCount: count };
   }
@@ -131,7 +426,7 @@ export function rewriteLegacyMediaUrlsInValue(
   if (Array.isArray(input)) {
     let total = 0;
     const next = input.map((item) => {
-      const res = rewriteLegacyMediaUrlsInValue(item, collectedMediaKeys);
+      const res = rewriteLegacyMediaUrlsInValue(item, collectedMediaKeys, tracker);
       total += res.rewriteCount;
       return res.value;
     });
@@ -142,7 +437,7 @@ export function rewriteLegacyMediaUrlsInValue(
     let total = 0;
     const out: Record<string, unknown> = {};
     for (const [k, v] of Object.entries(input as Record<string, unknown>)) {
-      const res = rewriteLegacyMediaUrlsInValue(v, collectedMediaKeys);
+      const res = rewriteLegacyMediaUrlsInValue(v, collectedMediaKeys, tracker);
       total += res.rewriteCount;
       out[k] = res.value;
     }
@@ -178,6 +473,7 @@ export function validateProductionMigrationBundle(
   const validationErrors: string[] = [];
   const warnings: string[] = [];
   const mediaKeys = new Set<string>();
+  const mediaTracker = createLegacyMediaNormalizationTracker();
   let rewrittenUrlCount = 0;
 
   const adminUsers: NormalizedAdminSeedRow[] = [];
@@ -241,7 +537,7 @@ export function validateProductionMigrationBundle(
       continue;
     }
     seenSettingKeys.add(key);
-    const rewritten = rewriteLegacyMediaUrlsInValue(parsedVal, mediaKeys);
+    const rewritten = rewriteLegacyMediaUrlsInValue(parsedVal, mediaKeys, mediaTracker);
     rewrittenUrlCount += rewritten.rewriteCount;
 
     if (
@@ -288,7 +584,7 @@ export function validateProductionMigrationBundle(
     }
     seenContentKeys.add(key);
 
-    const rewritten = rewriteLegacyMediaUrlsInValue(parsedContent, mediaKeys);
+    const rewritten = rewriteLegacyMediaUrlsInValue(parsedContent, mediaKeys, mediaTracker);
     rewrittenUrlCount += rewritten.rewriteCount;
 
     const updatedByRaw = typeof row?.updated_by === "string" ? row.updated_by.trim().toLowerCase() : null;
@@ -330,7 +626,7 @@ export function validateProductionMigrationBundle(
     }
     seenHistoryIds.add(id);
 
-    const rewritten = rewriteLegacyMediaUrlsInValue(parsedContent, mediaKeys);
+    const rewritten = rewriteLegacyMediaUrlsInValue(parsedContent, mediaKeys, mediaTracker);
     rewrittenUrlCount += rewritten.rewriteCount;
 
     const changedByRaw = typeof row?.changed_by === "string" ? row.changed_by.trim().toLowerCase() : null;
@@ -360,6 +656,15 @@ export function validateProductionMigrationBundle(
   }
   for (const dupId of validatedFb.duplicateSourceIds) {
     validationErrors.push(`feedback: duplikasi ID '${dupId}'.`);
+  }
+
+  for (const invalidMedia of mediaTracker.invalidKeys) {
+    validationErrors.push(`media[${invalidMedia.rawKey}]: ${invalidMedia.error}`);
+  }
+  for (const collision of mediaTracker.collisions) {
+    validationErrors.push(
+      `media_collision[${collision.normalizedKey}]: Dua objek berbeda ('${collision.firstRawKey}' dan '${collision.secondRawKey}') menghasilkan key normalisasi yang sama.`
+    );
   }
 
   return {

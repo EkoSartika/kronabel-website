@@ -4,7 +4,11 @@ import Image from "next/image";
 import Link from "next/link";
 import { SITE_CONFIG } from "@/config/site";
 import { FaqSection } from "@/components/FaqSection";
-import { getPublicPageContent } from "@/lib/cms/public-content";
+import {
+  DEFAULT_HERO_PREVIEW_IMAGE,
+  getPublicPageContent,
+  resolveSafeHeroPreviewImage,
+} from "@/lib/cms/public-content";
 import {
   Download,
   Heart,
@@ -62,8 +66,10 @@ export default async function HomePage() {
     ctaDownloadHref: "/unduh",
     ctaSupportText: "Dukung Pengembang",
     ctaSupportHref: "/dukungan",
-    previewImage: "/images/screenshot_real_compact.png",
+    previewImage: DEFAULT_HERO_PREVIEW_IMAGE,
   });
+
+  const safePreviewImage = await resolveSafeHeroPreviewImage(heroContent.previewImage);
 
   const ctaContent = await getPublicPageContent("home.cta_bottom", {
     title: `Mulai Gunakan ${SITE_CONFIG.brandName} Hari Ini`,
@@ -182,7 +188,7 @@ export default async function HomePage() {
                   <div className="relative overflow-hidden rounded-xl border border-gold-accent/30 bg-forest-950">
                     {/* Actual Screenshot from Desktop App */}
                     <Image
-                      src={heroContent.previewImage || "/images/screenshot_real_compact.png"}
+                      src={safePreviewImage}
                       alt="Tampilan Antarmuka Panel Utama KRONABEL"
                       width={945}
                       height={497}

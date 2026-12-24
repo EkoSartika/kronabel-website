@@ -12,6 +12,19 @@ interface MediaItem {
     mimetype?: string;
   };
   publicUrl: string;
+  inUse?: boolean;
+  usedIn?: string[];
+}
+
+type AdminRole = "superadmin" | "admin" | "editor";
+
+async function safeParseJson(res: Response): Promise<Record<string, unknown> | null> {
+  try {
+    const data = await res.json();
+    return data && typeof data === "object" ? (data as Record<string, unknown>) : null;
+  } catch {
+    return null;
+  }
 }
 
 export default function AdminMediaPage() {
@@ -22,45 +35,84 @@ export default function AdminMediaPage() {
   const [toastMessage, setToastMessage] = useState<{ text: string; type: "success" | "error" } | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<string | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [userRole, setUserRole] = useState<AdminRole | null>(null);
+  const [storageUnavailable, setStorageUnavailable] = useState<string | null>(null);
+  const [apiErrorBanner, setApiErrorBanner] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const canDeleteMedia =
+    !storageUnavailable && (userRole === "superadmin" || userRole === "admin");
 
   const showToast = useCallback((text: string, type: "success" | "error" = "success") => {
     setToastMessage({ text, type });
-    setTimeout(() => setToastMessage(null), 3500);
+    setTimeout(() => setToastMessage(null), 4000);
   }, []);
 
-  const fetchMedia = useCallback(async () => {
+  const fetchMediaAndRole = useCallback(async () => {
     try {
       setLoading(true);
-      const res = await adminFetch("/api/admin/media");
-      const data = await res.json();
-      if (res.ok) {
-        setMediaList(data.media || []);
+      setApiErrorBanner(null);
+
+      const [meRes, mediaRes] = await Promise.all([
+        adminFetch("/api/auth/me").catch(() => null),
+        adminFetch("/api/admin/media"),
+      ]);
+
+      if (meRes && meRes.ok) {
+        const meData = await safeParseJson(meRes);
+        const role = (meData?.user as { role?: AdminRole } | undefined)?.role;
+        if (role === "superadmin" || role === "admin" || role === "editor") {
+          setUserRole(role);
+        }
+      }
+
+      const data = await safeParseJson(mediaRes);
+      if (mediaRes.ok) {
+        setStorageUnavailable(null);
+        setMediaList(Array.isArray(data?.media) ? (data.media as MediaItem[]) : []);
+      } else if (mediaRes.status === 503 && data?.code === "STORAGE_UNAVAILABLE") {
+        const msg =
+          typeof data?.error === "string" && data.error
+            ? data.error
+            : "Penyimpanan media Cloudflare R2 belum tersedia pada lingkungan ini.";
+        setStorageUnavailable(msg);
+        setMediaList([]);
       } else {
-        showToast(data.error || "Gagal memuat daftar media.", "error");
+        const msg =
+          typeof data?.error === "string" && data.error
+            ? data.error
+            : `Gagal memuat daftar media (HTTP ${mediaRes.status}).`;
+        setApiErrorBanner(msg);
+        showToast(msg, "error");
       }
     } catch {
-      showToast("Koneksi gagal saat memuat daftar media.", "error");
+      const msg = "Koneksi gagal saat memuat daftar media dari server.";
+      setApiErrorBanner(msg);
+      showToast(msg, "error");
     } finally {
       setLoading(false);
     }
   }, [showToast]);
 
   useEffect(() => {
-    fetchMedia();
-  }, [fetchMedia]);
+    fetchMediaAndRole();
+  }, [fetchMediaAndRole]);
 
   const handleFileUpload = async (files: FileList | null) => {
-    if (!files || files.length === 0) return;
+    if (storageUnavailable || !files || files.length === 0) return;
     const file = files[0];
 
-    // Validasi ukuran: max 5MB
+    // Validasi ukuran awal di klien: max 5MB
+    if (file.size <= 0) {
+      showToast("Berkas gambar kosong atau rusak.", "error");
+      return;
+    }
     if (file.size > 5 * 1024 * 1024) {
       showToast("Ukuran berkas melebihi batas maksimal 5 MB.", "error");
       return;
     }
 
-    const allowedTypes = ["image/png", "image/jpeg", "image/jpg", "image/webp"];
+    const allowedTypes = ["image/png", "image/jpeg", "image/webp"];
     if (!allowedTypes.includes(file.type)) {
       showToast("Format berkas harus gambar (PNG, JPG, atau WebP).", "error");
       return;
@@ -75,39 +127,71 @@ export default function AdminMediaPage() {
         method: "POST",
         body: formData,
       });
-      const data = await res.json();
+      const data = await safeParseJson(res);
 
-      if (res.ok) {
-        showToast("Berkas media berhasil diunggah ke website-media.");
-        fetchMedia();
+      if (res.ok && data?.success === true) {
+        showToast("Berkas media berhasil diunggah ke Cloudflare R2.");
+        await fetchMediaAndRole();
         if (fileInputRef.current) fileInputRef.current.value = "";
+      } else if (res.status === 503 && data?.code === "STORAGE_UNAVAILABLE") {
+        const msg =
+          typeof data?.error === "string" && data.error
+            ? data.error
+            : "Penyimpanan media Cloudflare R2 belum tersedia pada lingkungan ini.";
+        setStorageUnavailable(msg);
+        showToast(msg, "error");
       } else {
-        showToast(data.error || "Gagal mengunggah media.", "error");
+        const msg =
+          typeof data?.error === "string" && data.error
+            ? data.error
+            : `Gagal mengunggah media (HTTP ${res.status}).`;
+        showToast(msg, "error");
       }
     } catch {
-      showToast("Terjadi kesalahan jaringan saat mengunggah.", "error");
+      showToast("Terjadi kesalahan jaringan saat mengunggah berkas.", "error");
     } finally {
       setUploading(false);
     }
   };
 
   const handleDelete = async (filename: string) => {
+    if (!canDeleteMedia) {
+      setDeleteTarget(null);
+      showToast("Penghapusan media tidak tersedia atau peran Anda tidak diizinkan.", "error");
+      return;
+    }
+
     setIsDeleting(true);
     try {
       const res = await adminFetch(`/api/admin/media?name=${encodeURIComponent(filename)}`, {
         method: "DELETE",
       });
-      const data = await res.json();
+      const data = await safeParseJson(res);
 
-      if (res.ok) {
-        showToast("Berkas media berhasil dihapus.");
+      if (res.ok && data?.success === true) {
+        showToast("Berkas media berhasil dihapus dari Cloudflare R2.");
         setMediaList((prev) => prev.filter((item) => item.name !== filename));
         setDeleteTarget(null);
+      } else if (res.status === 503 && data?.code === "STORAGE_UNAVAILABLE") {
+        const msg =
+          typeof data?.error === "string" && data.error
+            ? data.error
+            : "Penyimpanan media Cloudflare R2 belum tersedia pada lingkungan ini.";
+        setStorageUnavailable(msg);
+        setDeleteTarget(null);
+        showToast(msg, "error");
       } else {
-        showToast(data.error || "Gagal menghapus media.", "error");
+        const msg =
+          typeof data?.error === "string" && data.error
+            ? data.error
+            : `Gagal menghapus media (HTTP ${res.status}).`;
+        showToast(msg, "error");
+        if (res.status === 409) {
+          setDeleteTarget(null);
+        }
       }
     } catch {
-      showToast("Terjadi kesalahan jaringan saat menghapus.", "error");
+      showToast("Terjadi kesalahan jaringan saat menghapus berkas.", "error");
     } finally {
       setIsDeleting(false);
     }
@@ -171,14 +255,15 @@ export default function AdminMediaPage() {
             <input
               type="file"
               ref={fileInputRef}
-              accept="image/png,image/jpeg,image/jpg,image/webp"
+              accept="image/png,image/jpeg,image/webp"
+              disabled={uploading || Boolean(storageUnavailable)}
               className="hidden"
               onChange={(e) => handleFileUpload(e.target.files)}
             />
             <button
               onClick={() => fileInputRef.current?.click()}
-              disabled={uploading}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-700 text-white text-sm font-semibold hover:bg-emerald-800 disabled:opacity-50 transition shadow-sm"
+              disabled={uploading || Boolean(storageUnavailable)}
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-700 text-white text-sm font-semibold hover:bg-emerald-800 disabled:opacity-50 disabled:cursor-not-allowed transition shadow-sm"
             >
               {uploading ? (
                 <>
@@ -200,10 +285,52 @@ export default function AdminMediaPage() {
           </div>
         </div>
 
+        {/* Persistent 503 Storage Unavailable Banner */}
+        {storageUnavailable && (
+          <div
+            role="alert"
+            className="rounded-2xl border border-amber-300 bg-amber-50 p-4 text-amber-950 flex items-start gap-3"
+          >
+            <svg className="w-5 h-5 text-amber-700 shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+            </svg>
+            <div className="text-xs sm:text-sm space-y-1">
+              <div className="font-bold">Penyimpanan Cloudflare R2 Tidak Tersedia (503 STORAGE_UNAVAILABLE)</div>
+              <p>{storageUnavailable}</p>
+              <p className="text-amber-800">
+                Operasi unggah dan hapus dinonaktifkan. Aset gambar bawaan di halaman publik tetap dilayani oleh Cloudflare Workers Static Assets (<code className="font-mono">/images/screenshot_real_compact.png</code>).
+              </p>
+            </div>
+          </div>
+        )}
+
+        {/* Persistent API/Network Error Banner */}
+        {apiErrorBanner && !storageUnavailable && (
+          <div
+            role="alert"
+            className="rounded-2xl border border-rose-200 bg-rose-50 p-4 text-rose-900 flex items-center justify-between gap-3 text-xs sm:text-sm"
+          >
+            <span>{apiErrorBanner}</span>
+            <button
+              type="button"
+              onClick={fetchMediaAndRole}
+              className="px-3 py-1.5 rounded-lg bg-rose-700 text-white text-xs font-semibold hover:bg-rose-800 transition shrink-0"
+            >
+              Muat Ulang
+            </button>
+          </div>
+        )}
+
         {/* Upload Dropzone Box */}
-        <div
+        <button
+          type="button"
+          disabled={uploading || Boolean(storageUnavailable)}
           onClick={() => fileInputRef.current?.click()}
-          className="border-2 border-dashed border-slate-300 hover:border-emerald-600 rounded-2xl p-6 sm:p-8 bg-slate-50/50 hover:bg-emerald-50/30 transition text-center cursor-pointer group"
+          className={`w-full border-2 border-dashed rounded-2xl p-6 sm:p-8 transition text-center group ${
+            storageUnavailable
+              ? "border-slate-200 bg-slate-100/70 opacity-60 cursor-not-allowed"
+              : "border-slate-300 hover:border-emerald-600 bg-slate-50/50 hover:bg-emerald-50/30 cursor-pointer"
+          }`}
         >
           <div className="mx-auto w-12 h-12 rounded-full bg-emerald-100 flex items-center justify-center text-emerald-700 group-hover:scale-110 transition">
             <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -211,12 +338,14 @@ export default function AdminMediaPage() {
             </svg>
           </div>
           <p className="mt-3 text-sm font-semibold text-slate-800">
-            Klik atau seret gambar ke area ini untuk mengunggah
+            {storageUnavailable
+              ? "Unggah media dinonaktifkan sementara (R2 belum aktif)"
+              : "Klik gambar atau area ini untuk mengunggah ke Cloudflare R2"}
           </p>
           <p className="text-xs text-slate-500 mt-1">
             Format yang didukung: PNG, JPG, WebP (Maksimal 5 MB per berkas).
           </p>
-        </div>
+        </button>
 
         {/* Search & Counter Bar */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 bg-white p-3 rounded-xl border border-slate-200">
@@ -249,10 +378,16 @@ export default function AdminMediaPage() {
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
             </svg>
             <h3 className="mt-3 text-base font-semibold text-slate-800">
-              {searchQuery ? "Tidak ada media yang cocok dengan pencarian" : "Belum ada berkas media"}
+              {storageUnavailable
+                ? "Penyimpanan media R2 belum aktif pada lingkungan ini"
+                : searchQuery
+                ? "Tidak ada media yang cocok dengan pencarian"
+                : "Belum ada berkas media"}
             </h3>
             <p className="mt-1 text-xs text-slate-500 max-w-sm mx-auto">
-              {searchQuery
+              {storageUnavailable
+                ? "Aktifkan binding MEDIA_BUCKET pada environment Cloudflare Worker apabila pustaka media dinamis dibutuhkan."
+                : searchQuery
                 ? "Coba kata kunci pencarian yang lain."
                 : "Unggah screenshot aplikasi, logo, atau ilustrasi panduan untuk digunakan di CMS website."}
             </p>
@@ -273,6 +408,14 @@ export default function AdminMediaPage() {
                     className="w-full h-full object-cover group-hover:scale-105 transition duration-300"
                     loading="lazy"
                   />
+                  {item.inUse && (
+                    <span
+                      title={`Direferensikan oleh: ${(item.usedIn || []).join(", ")}`}
+                      className="absolute top-2 left-2 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-900/90 text-emerald-100 shadow-xs"
+                    >
+                      Digunakan
+                    </span>
+                  )}
                   <div className="absolute inset-0 bg-slate-900/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2 p-2">
                     <button
                       onClick={() => copyToClipboard(item.publicUrl)}
@@ -294,15 +437,21 @@ export default function AdminMediaPage() {
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
                       </svg>
                     </a>
-                    <button
-                      onClick={() => setDeleteTarget(item.name)}
-                      title="Hapus Berkas"
-                      className="p-2 rounded-lg bg-white/90 text-rose-600 hover:bg-rose-50 transition"
-                    >
-                      <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                      </svg>
-                    </button>
+                    {canDeleteMedia && (
+                      <button
+                        onClick={() => setDeleteTarget(item.name)}
+                        title={
+                          item.inUse
+                            ? "Sedang digunakan oleh CMS (hapus ditolak jika masih tertaut)"
+                            : "Hapus Berkas"
+                        }
+                        className="p-2 rounded-lg bg-white/90 text-rose-600 hover:bg-rose-50 transition"
+                      >
+                        <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                        </svg>
+                      </button>
+                    )}
                   </div>
                 </div>
 
@@ -327,7 +476,7 @@ export default function AdminMediaPage() {
         )}
 
         {/* Delete Confirmation Modal */}
-        {deleteTarget && (
+        {deleteTarget && canDeleteMedia && (
           <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
             <div className="bg-white rounded-2xl max-w-sm w-full p-6 shadow-xl space-y-4">
               <div className="w-12 h-12 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center mx-auto">

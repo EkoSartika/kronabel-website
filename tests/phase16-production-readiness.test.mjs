@@ -221,9 +221,11 @@ test("Phase 16 Tahap B - Multi-table D1 Production migration, URL rewrite, FK sa
     keys
   );
   assert.equal(rewritten.rewriteCount, 1);
-  assert.equal(rewritten.value.banner, "/api/media/hero%20banner.png");
+  assert.match(rewritten.value.banner, /^\/api\/media\/hero-banner-[0-9a-f]{8}\.png$/);
   assert.equal(rewritten.value.localFallback, "/images/screenshot_real_compact.png");
-  assert.deepEqual(Array.from(keys), ["hero banner.png"]);
+  const extracted = Array.from(keys);
+  assert.equal(extracted.length, 1);
+  assert.match(extracted[0], /^hero-banner-[0-9a-f]{8}\.png$/);
 
   const adminId = "11111111-1111-4111-8111-111111111111";
   const orphanUserId = "99999999-9999-4999-8999-999999999999";

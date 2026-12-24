@@ -1,4 +1,4 @@
-import type { R2Bucket, R2ObjectBody } from "@/types/cloudflare-bindings";
+import type { R2Bucket, R2Object, R2ObjectBody } from "@/types/cloudflare-bindings";
 import type { AdminRole, MediaItem } from "@/types/cms";
 import {
   ALLOWED_MEDIA_MIME_TYPES,
@@ -70,11 +70,90 @@ export function buildPublicMediaUrl(key: string): string {
   return `/api/media/${encodeURIComponent(key)}`;
 }
 
-export async function listR2Media(bucket: R2Bucket, limit: number = 500): Promise<MediaItem[]> {
-  const safeLimit = Math.min(1000, Math.max(1, Math.floor(limit)));
-  const listed = await bucket.list({ limit: safeLimit });
+export const DEFAULT_R2_LIST_PAGE_SIZE = 500;
+export const DEFAULT_R2_LIST_MAX_PAGES = 20;
+export const DEFAULT_R2_LIST_MAX_OBJECTS = 5000;
 
-  const sorted = [...(listed.objects || [])].sort(
+export interface ListR2MediaOptions {
+  pageSize?: number;
+  maxPages?: number;
+  maxObjects?: number;
+  prefix?: string;
+}
+
+/**
+ * Mengambil seluruh daftar objek media R2 melalui paginasi cursor secara fail-closed.
+ * Jika terjadi pemotongan tanpa cursor, cursor berulang, batas maksimum terlampaui,
+ * atau error R2 pada halaman lanjutan, fungsi melempar error agar tidak mengembalikan data parsial.
+ */
+export async function listR2Media(
+  bucket: R2Bucket,
+  limitOrOptions: number | ListR2MediaOptions = DEFAULT_R2_LIST_PAGE_SIZE
+): Promise<MediaItem[]> {
+  const opts: ListR2MediaOptions =
+    typeof limitOrOptions === "number" ? { pageSize: limitOrOptions } : limitOrOptions || {};
+
+  const pageSize = Math.min(
+    1000,
+    Math.max(1, Math.floor(opts.pageSize ?? DEFAULT_R2_LIST_PAGE_SIZE))
+  );
+  const maxPages = Math.max(1, Math.floor(opts.maxPages ?? DEFAULT_R2_LIST_MAX_PAGES));
+  const maxObjects = Math.max(1, Math.floor(opts.maxObjects ?? DEFAULT_R2_LIST_MAX_OBJECTS));
+
+  const allObjects: R2Object[] = [];
+  const seenCursors = new Set<string>();
+  let cursor: string | undefined;
+  let pageCount = 0;
+
+  while (true) {
+    pageCount += 1;
+    if (pageCount > maxPages) {
+      throw new Error(
+        "STORAGE_LIST_LIMIT: Batas maksimum halaman daftar media R2 terlampaui; operasi dibatalkan agar hasil tidak parsial."
+      );
+    }
+
+    const listed = await bucket.list({
+      limit: pageSize,
+      ...(opts.prefix ? { prefix: opts.prefix } : {}),
+      ...(cursor ? { cursor } : {}),
+    });
+
+    if (!listed || !Array.isArray(listed.objects)) {
+      throw new Error("STORAGE_ERROR: Respons daftar objek R2 tidak valid.");
+    }
+
+    for (const obj of listed.objects) {
+      allObjects.push(obj);
+      if (allObjects.length > maxObjects) {
+        throw new Error(
+          "STORAGE_LIST_LIMIT: Jumlah objek media R2 melampaui batas maksimum aman per permintaan."
+        );
+      }
+    }
+
+    if (!listed.truncated) {
+      break;
+    }
+
+    if (typeof listed.cursor !== "string" || !listed.cursor.trim()) {
+      throw new Error(
+        "STORAGE_PAGINATION_ERROR: R2 menandai daftar terpotong tanpa cursor yang valid."
+      );
+    }
+
+    const nextCursor = listed.cursor;
+    if (nextCursor === cursor || seenCursors.has(nextCursor)) {
+      throw new Error(
+        "STORAGE_PAGINATION_ERROR: Cursor paginasi R2 berulang (loop terdeteksi)."
+      );
+    }
+
+    seenCursors.add(nextCursor);
+    cursor = nextCursor;
+  }
+
+  const sorted = [...allObjects].sort(
     (a, b) => new Date(b.uploaded).getTime() - new Date(a.uploaded).getTime()
   );
 
@@ -189,10 +268,20 @@ export async function getR2MediaObject(
   };
 }
 
+export interface DeleteR2MediaOptions {
+  /**
+   * Callback pemeriksaan referensi database sebelum penghapusan dijalankan.
+   * Mengembalikan daftar sumber yang masih merujuk key media ini, atau melempar error
+   * bila pemeriksaan gagal sehingga penghapusan dibatalkan secara fail-closed.
+   */
+  checkReferences?: (safeKey: string) => Promise<string[]>;
+}
+
 export async function deleteR2MediaObject(
   bucket: R2Bucket,
   rawFilename: string,
-  actorRole: AdminRole
+  actorRole: AdminRole,
+  options?: DeleteR2MediaOptions
 ): Promise<boolean> {
   if (actorRole !== "superadmin" && actorRole !== "admin") {
     throw new Error("FORBIDDEN: Peran Editor tidak memiliki izin untuk menghapus berkas media.");
@@ -203,9 +292,29 @@ export async function deleteR2MediaObject(
     throw new Error("INVALID_INPUT: Nama berkas media tidak valid.");
   }
 
+  if (options?.checkReferences) {
+    const refs = await options.checkReferences(safeKey);
+    if (refs.length > 0) {
+      throw new Error(
+        `MEDIA_IN_USE: Berkas media masih digunakan oleh ${refs.join(", ")}.`
+      );
+    }
+  }
+
   const existing = await bucket.head(safeKey);
   if (!existing) {
     return false;
+  }
+
+  // Pemeriksaan ulang sesaat sebelum delete untuk memperkecil jendela balapan
+  // terhadap penulisan konten bersamaan (D1 dan R2 tidak berbagi transaksi terdistribusi).
+  if (options?.checkReferences) {
+    const recheckRefs = await options.checkReferences(safeKey);
+    if (recheckRefs.length > 0) {
+      throw new Error(
+        `MEDIA_IN_USE: Berkas media baru saja direferensikan oleh ${recheckRefs.join(", ")}.`
+      );
+    }
   }
 
   await bucket.delete(safeKey);
