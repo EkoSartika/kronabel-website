@@ -1,10 +1,23 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { resolveD1Database } from "@/lib/db/d1";
+import { insertPublicFeedback } from "@/lib/db/repositories/feedback";
+import { isValidEmailFormat } from "@/lib/db/sql-helpers";
 import {
   checkRateLimit,
   extractClientIdentifier,
   hashClientIdentifier,
 } from "@/lib/security/rate-limit";
+
+const VALID_CATEGORIES = new Set(["saran", "kritik", "bug", "fitur", "lainnya"]);
+
+function sanitizeSingleLineText(value: string): string {
+  return value.replace(/[\u0000-\u001f\u007f]/g, " ").trim();
+}
+
+function sanitizeMessageText(value: string): string {
+  // Hapus karakter kontrol ASCII berbahaya sambil mempertahankan newline/tab sah.
+  return value.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, "").trim();
+}
 
 export async function POST(request: NextRequest) {
   try {
@@ -37,33 +50,51 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const body = await request.json();
-    const { name, email, category, message, honeypot } = body;
+    let body: unknown;
+    try {
+      body = await request.json();
+    } catch {
+      return NextResponse.json({ error: "Format payload JSON tidak valid." }, { status: 400 });
+    }
+
+    if (!body || typeof body !== "object" || Array.isArray(body)) {
+      return NextResponse.json({ error: "Payload formulir harus berupa objek JSON." }, { status: 400 });
+    }
+
+    const { name, email, category, message, honeypot } = body as Record<string, unknown>;
 
     // Honeypot spam trap: field tersembunyi yang hanya diisi oleh spam bot
     if (honeypot) {
-      // Return 200 diam-diam agar bot tidak tahu strateginya gagal
+      // Return 200 diam-diam tanpa menulis ke database
       return NextResponse.json({ success: true, message: "Terima kasih atas masukan Anda!" });
     }
 
     // Validasi kategori
-    const validCategories = ["saran", "kritik", "bug", "fitur", "lainnya"];
-    if (!category || !validCategories.includes(category.toLowerCase())) {
+    const normalizedCategory =
+      typeof category === "string" ? sanitizeSingleLineText(category).toLowerCase() : "";
+    if (!normalizedCategory || !VALID_CATEGORIES.has(normalizedCategory)) {
       return NextResponse.json(
         { error: "Kategori masukan wajib dipilih dari daftar yang tersedia." },
         { status: 400 }
       );
     }
 
-    // Validasi pesan
-    if (!message || typeof message !== "string") {
+    // Validasi dan sanitasi pesan
+    if (typeof message !== "string") {
       return NextResponse.json(
         { error: "Pesan masukan tidak boleh kosong." },
         { status: 400 }
       );
     }
 
-    const cleanMessage = message.trim();
+    const cleanMessage = sanitizeMessageText(message);
+    if (cleanMessage.length === 0) {
+      return NextResponse.json(
+        { error: "Pesan masukan tidak boleh kosong." },
+        { status: 400 }
+      );
+    }
+
     if (cleanMessage.length < 5) {
       return NextResponse.json(
         { error: "Pesan masukan terlalu singkat (minimal 5 karakter)." },
@@ -78,63 +109,65 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Validasi email jika diisi
-    if (email && typeof email === "string" && email.trim() !== "") {
-      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-      if (!emailRegex.test(email.trim())) {
-        return NextResponse.json(
-          { error: "Format alamat email tidak valid." },
-          { status: 400 }
-        );
-      }
+    // Validasi nama jika diisi
+    if (name !== undefined && name !== null && typeof name !== "string") {
+      return NextResponse.json(
+        { error: "Format nama pengirim tidak valid." },
+        { status: 400 }
+      );
     }
 
-    // Gunakan admin client agar dapat INSERT tanpa auth session (public endpoint)
-    const supabase = createAdminClient();
-    if (!supabase) {
+    // Validasi email jika diisi
+    if (email !== undefined && email !== null && typeof email !== "string") {
+      return NextResponse.json(
+        { error: "Format alamat email tidak valid." },
+        { status: 400 }
+      );
+    }
+
+    const cleanEmail =
+      typeof email === "string" ? sanitizeSingleLineText(email) : "";
+    if (cleanEmail !== "" && !isValidEmailFormat(cleanEmail)) {
+      return NextResponse.json(
+        { error: "Format alamat email tidak valid." },
+        { status: 400 }
+      );
+    }
+
+    const db = await resolveD1Database();
+    if (!db) {
       return NextResponse.json(
         { error: "Layanan database belum terhubung. Silakan coba kembali nanti." },
         { status: 503 }
       );
     }
 
-    // Rate limiting persisten via Supabase:
-    // Cek berapa kali identitas klien ini mengirim dalam 10 menit terakhir
-    const rateWindowMs = 10 * 60 * 1000; // 10 menit
-    const rateLimit = 5;
-    const since = new Date(Date.now() - rateWindowMs).toISOString();
+    const cleanName =
+      typeof name === "string" ? sanitizeSingleLineText(name).slice(0, 100) : "";
+    const rawUserAgent = request.headers.get("user-agent");
+    const cleanUserAgent =
+      typeof rawUserAgent === "string"
+        ? sanitizeSingleLineText(rawUserAgent).slice(0, 200) || null
+        : null;
 
-    const { count: recentCount } = await supabase
-      .from("feedback")
-      .select("id", { count: "exact", head: true })
-      .eq("ip_hash", ipHash)
-      .gte("created_at", since);
-
-    if (recentCount !== null && recentCount >= rateLimit) {
-      return NextResponse.json(
-        {
-          error:
-            "Terlalu banyak permintaan dalam waktu singkat. Mohon tunggu beberapa menit sebelum mengirim masukan kembali.",
-        },
-        { status: 429 }
-      );
-    }
-
-    const cleanName = name && typeof name === "string" ? name.trim().slice(0, 100) : null;
-    const cleanEmail = email && typeof email === "string" ? email.trim().slice(0, 100) : null;
-
-    const { error: insertError } = await supabase.from("feedback").insert({
-      name: cleanName || null,
-      email: cleanEmail || null,
-      category: category.toLowerCase(),
-      message: cleanMessage,
-      status: "baru",
-      ip_hash: ipHash,
-      user_agent: request.headers.get("user-agent")?.slice(0, 200) || null,
-    });
-
-    if (insertError) {
-      console.error("Feedback insert error:", insertError.code, insertError.message);
+    try {
+      await insertPublicFeedback(db, {
+        name: cleanName || null,
+        email: cleanEmail || null,
+        category: normalizedCategory,
+        message: cleanMessage,
+        ipHash,
+        userAgent: cleanUserAgent,
+      });
+    } catch (insertErr: unknown) {
+      const msg = insertErr instanceof Error ? insertErr.message : String(insertErr);
+      if (msg.startsWith("INVALID_INPUT:")) {
+        return NextResponse.json(
+          { error: msg.replace("INVALID_INPUT:", "").trim() },
+          { status: 400 }
+        );
+      }
+      console.error("[Feedback POST D1 Error]:", msg);
       return NextResponse.json(
         { error: "Gagal menyimpan masukan ke database. Silakan coba beberapa saat lagi." },
         { status: 500 }

@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { SITE_CONFIG } from "@/config/site";
 import { FaqSection } from "@/components/FaqSection";
-import { getPageContent } from "@/lib/supabase/content";
+import { getPublicPageContent } from "@/lib/cms/public-content";
 import {
   Download,
   Heart,
@@ -54,7 +54,7 @@ export const metadata: Metadata = {
 };
 
 export default async function HomePage() {
-  const heroContent = await getPageContent("home.hero", {
+  const heroContent = await getPublicPageContent("home.hero", {
     heading: SITE_CONFIG.brandName,
     tagline: `“${SITE_CONFIG.tagline}”`,
     description: SITE_CONFIG.description,
@@ -65,7 +65,7 @@ export default async function HomePage() {
     previewImage: "/images/screenshot_real_compact.png",
   });
 
-  const ctaContent = await getPageContent("home.cta_bottom", {
+  const ctaContent = await getPublicPageContent("home.cta_bottom", {
     title: `Mulai Gunakan ${SITE_CONFIG.brandName} Hari Ini`,
     description: "Tingkatkan ketepatan jam pelajaran di sekolah Anda dengan aplikasi bel otomatis yang handal, elegan, dan mudah dikelola.",
     primaryButtonText: "Buka Halaman Unduh",

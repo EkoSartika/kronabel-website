@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Heart, Coffee, CheckCircle2, ArrowUpRight } from "lucide-react";
 import { SITE_CONFIG } from "@/config/site";
-import { getPageContent } from "@/lib/supabase/content";
+import { getPublicPageContent } from "@/lib/cms/public-content";
 
 export const dynamic = "force-dynamic";
 
@@ -36,7 +36,7 @@ export const metadata: Metadata = {
 export default async function DonationPage() {
   const { donation } = SITE_CONFIG;
 
-  const support = await getPageContent("support.intro", {
+  const support = await getPublicPageContent("support.intro", {
     badge: "Dukungan Pengembang",
     title: `Dukung Pengembangan ${SITE_CONFIG.brandName}`,
     subtitle: "KRONABEL didedikasikan 100% gratis untuk seluruh satuan pendidikan di Indonesia tanpa batasan waktu dan tanpa biaya tersembunyi.",

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ShieldCheck, Heart, Laptop, Compass, ArrowRight } from "lucide-react";
 import { SITE_CONFIG } from "@/config/site";
-import { getPageContent } from "@/lib/supabase/content";
+import { getPublicPageContent } from "@/lib/cms/public-content";
 
 export const dynamic = "force-dynamic";
 
@@ -34,7 +34,7 @@ export const metadata: Metadata = {
 };
 
 export default async function AboutPage() {
-  const intro = await getPageContent("about.intro", {
+  const intro = await getPublicPageContent("about.intro", {
     title: `Mengenal ${SITE_CONFIG.brandName}`,
     subtitle: "Inisiatif perangkat lunak bel sekolah otomatis yang handal, elegan, dan didedikasikan sepenuhnya untuk pendidikan di Indonesia.",
     purposeTitle: "Latar Belakang & Tujuan",

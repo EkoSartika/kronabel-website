@@ -125,8 +125,8 @@ test("Phase 18: Static Assets Cache hanya melayani halaman statis non-CMS, CMS &
     const code = readRepoFile(staticRouteFile);
     assert.doesNotMatch(
       code,
-      /getPageContent|getSiteSetting|createClient|createAdminClient|cookies\(|export const revalidate\s*=/,
-      `${staticRouteFile} harus tetap statis murni bebas CMS/revalidate TTL`
+      /getPageContent|getPublicPageContent|getSiteSetting|getPublicSiteSettingValue|createClient|createAdminClient|resolveD1Database|cookies\(|export const revalidate\s*=/,
+      `${staticRouteFile} harus tetap statis murni bebas CMS/D1/revalidate TTL`
     );
   }
 
