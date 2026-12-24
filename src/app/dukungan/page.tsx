@@ -4,7 +4,7 @@ import { Heart, Coffee, CheckCircle2, ArrowUpRight } from "lucide-react";
 import { SITE_CONFIG } from "@/config/site";
 import { getPageContent } from "@/lib/supabase/content";
 
-export const revalidate = 300;
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: `Dukungan Pengembang Aplikasi Bel Sekolah - ${SITE_CONFIG.brandName}`,

@@ -24,7 +24,7 @@ import {
   HelpCircle,
 } from "lucide-react";
 
-export const revalidate = 300;
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: `${SITE_CONFIG.appName} — Aplikasi Bel Sekolah Otomatis Windows (Gratis & Offline)`,

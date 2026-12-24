@@ -61,15 +61,37 @@ test("Opt-2: createPublicClient dan getPageContent bebas cookies() dan short-cir
   }
 });
 
-test("Opt-2: Halaman publik CMS mengekspor revalidate, pre-serialize JsonLd, dan tidak bocorkan data admin", () => {
+test("Opt-2B: Halaman publik CMS memakai Dynamic SSR (force-dynamic), tidak dikompilasi Static, pre-serialize JsonLd, dan tidak bocorkan data admin", () => {
   for (const pagePath of [
     "src/app/page.tsx",
     "src/app/dukungan/page.tsx",
     "src/app/tentang/page.tsx",
   ]) {
     const code = readRepoFile(pagePath);
-    assert.match(code, /export const revalidate\s*=\s*300;/, `${pagePath} harus mengekspor revalidate`);
+    assert.match(
+      code,
+      /export const dynamic\s*=\s*["']force-dynamic["'];/,
+      `${pagePath} harus mengekspor dynamic = "force-dynamic"`
+    );
+    assert.doesNotMatch(
+      code,
+      /export const revalidate\s*=/,
+      `${pagePath} tidak boleh mengekspor revalidate statis/ISR`
+    );
     assert.doesNotMatch(code, /admin_users|createAdminClient|from\(["']feedback["']\)|cookies\(/);
+  }
+
+  const prerenderManifestPath = path.resolve(".next/prerender-manifest.json");
+  if (fs.existsSync(prerenderManifestPath)) {
+    const manifest = JSON.parse(fs.readFileSync(prerenderManifestPath, "utf8"));
+    const prerenderedRoutes = Object.keys(manifest.routes || {});
+    for (const dynamicRoute of ["/", "/dukungan", "/tentang"]) {
+      assert.equal(
+        prerenderedRoutes.includes(dynamicRoute),
+        false,
+        `Rute ${dynamicRoute} tidak boleh dikompilasi sebagai Static/ISR di prerender-manifest.json`
+      );
+    }
   }
 
   const jsonLdCode = readRepoFile("src/components/JsonLd.tsx");
