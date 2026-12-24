@@ -1,22 +1,24 @@
 import { createClient } from "./server";
-import { SITE_CONFIG } from "@/config/site";
-import type { SiteContent, SiteSetting } from "./types";
+import { createPublicClient } from "./public";
+import type { SiteContent } from "./types";
 
 /**
- * Mengambil setting website dari Supabase dengan fallback ke SITE_CONFIG lokal.
+ * Mengambil setting publik website dari Supabase secara stateless (tanpa cookies)
+ * dengan fallback ke nilai default lokal.
  */
 export async function getSiteSetting<T = Record<string, unknown>>(
   key: string,
   defaultValue: T
 ): Promise<T> {
   try {
-    const supabase = await createClient();
+    const supabase = createPublicClient();
     if (!supabase) return defaultValue;
 
     const { data, error } = await supabase
       .from("site_settings")
       .select("value")
       .eq("key", key)
+      .eq("is_public", true)
       .single();
 
     if (error || !data) {
@@ -30,14 +32,15 @@ export async function getSiteSetting<T = Record<string, unknown>>(
 }
 
 /**
- * Mengambil konten bagian halaman dari Supabase dengan fallback ke nilai default lokal.
+ * Mengambil konten publik yang berstatus published secara stateless (tanpa cookies)
+ * agar halaman publik dapat memanfaatkan ISR / caching tanpa Dynamic SSR paksa.
  */
 export async function getPageContent<T = Record<string, unknown>>(
   key: string,
   defaultValue: T
 ): Promise<T> {
   try {
-    const supabase = await createClient();
+    const supabase = createPublicClient();
     if (!supabase) return defaultValue;
 
     const { data, error } = await supabase
@@ -58,7 +61,7 @@ export async function getPageContent<T = Record<string, unknown>>(
 }
 
 /**
- * Mengambil semua konten untuk satu halaman (admin/editor helper).
+ * Mengambil semua konten untuk satu halaman (admin/editor helper, tetap memakai sesi cookies).
  */
 export async function getAllPageContents(page: string): Promise<SiteContent[]> {
   try {

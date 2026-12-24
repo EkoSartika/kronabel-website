@@ -24,6 +24,8 @@ import {
   HelpCircle,
 } from "lucide-react";
 
+export const revalidate = 300;
+
 export const metadata: Metadata = {
   title: `${SITE_CONFIG.appName} — Aplikasi Bel Sekolah Otomatis Windows (Gratis & Offline)`,
   description: `Download ${SITE_CONFIG.appName} v${SITE_CONFIG.release.latestVersion}, software bel sekolah otomatis gratis untuk PC Windows 10 & 11 (64-bit). Bekerja 100% offline, mendukung speaker internal & eksternal jack 3,5 mm, deteksi audio dinamis, multi-profil, dan tanpa biaya langganan.`,

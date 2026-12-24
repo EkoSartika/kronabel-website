@@ -4,6 +4,8 @@ import { ShieldCheck, Heart, Laptop, Compass, ArrowRight } from "lucide-react";
 import { SITE_CONFIG } from "@/config/site";
 import { getPageContent } from "@/lib/supabase/content";
 
+export const revalidate = 300;
+
 export const metadata: Metadata = {
   title: `Tentang ${SITE_CONFIG.brandName} — Software Bel Sekolah Otomatis Gratis`,
   description: `Mengenal ${SITE_CONFIG.brandName}, inisiatif software bel sekolah otomatis Windows gratis dan mandiri untuk mendukung ketertiban waktu belajar seluruh sekolah di Indonesia secara 100% offline.`,

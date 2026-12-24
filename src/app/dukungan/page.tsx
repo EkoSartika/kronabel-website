@@ -4,6 +4,8 @@ import { Heart, Coffee, CheckCircle2, ArrowUpRight } from "lucide-react";
 import { SITE_CONFIG } from "@/config/site";
 import { getPageContent } from "@/lib/supabase/content";
 
+export const revalidate = 300;
+
 export const metadata: Metadata = {
   title: `Dukungan Pengembang Aplikasi Bel Sekolah - ${SITE_CONFIG.brandName}`,
   description: `Dukung pengembangan mandiri ${SITE_CONFIG.brandName} secara sukarela via Saweria. Aplikasi bel sekolah otomatis ini tetap 100% gratis tanpa biaya lisensi maupun langganan.`,

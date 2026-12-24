@@ -103,9 +103,10 @@ export async function middleware(request: NextRequest) {
   return response;
 }
 
+// Varian A: batasi middleware hanya pada area /admin/* agar traffic publik dan rute non-admin
+// tidak mengeksekusi createServerClient() & supabase.auth.getUser() di setiap request.
+// Seluruh route /api/admin/* (kecuali /api/admin/setup) secara independen menegakkan auth,
+// RBAC, dan refresh Set-Cookie melalui getAuthenticatedAdmin() + Route Handler cookies().
 export const config = {
-  matcher: [
-    "/admin/:path*",
-    "/((?!_next/static|_next/image|favicon.ico|sitemap.xml|robots.txt|images/|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|html|txt|xml)$).*)",
-  ],
+  matcher: ["/admin/:path*"],
 };
