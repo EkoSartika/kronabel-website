@@ -37,8 +37,12 @@ interface DurableObjectNamespaceLike {
 }
 
 interface CloudflareEnv {
+  DB?: import("./cloudflare-bindings").D1Database;
+  MEDIA_BUCKET?: import("./cloudflare-bindings").R2Bucket;
   RATE_LIMITER?: DurableObjectNamespaceLike;
   RATE_LIMIT_SALT?: string;
+  SESSION_SECRET?: string;
+  PASSWORD_PEPPER?: string;
   ADMIN_SETUP_SECRET?: string;
   SUPABASE_SERVICE_ROLE_KEY?: string;
   NEXTJS_ENV?: string;
