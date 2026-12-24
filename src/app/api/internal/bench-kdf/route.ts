@@ -1,7 +1,9 @@
 import { createHash, scrypt, timingSafeEqual } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
+import { measureKdfOperation } from "@/lib/security/kdf-benchmark";
 
 const SYNTHETIC_BENCH_INPUT = "kronabel-phase14a-synthetic-vector-no-user-input";
+const SAFE_REQ_ID_REGEX = /^[a-zA-Z0-9_-]{1,64}$/;
 
 async function resolveBenchSecret(): Promise<string> {
   const fromProcess = process.env.BENCH_PROBE_SECRET?.trim();
@@ -26,10 +28,9 @@ function constantTimeEquals(provided: string, expected: string): boolean {
   return timingSafeEqual(a, b);
 }
 
-async function runPbkdf2Sha256_100k(): Promise<{ durationMs: number; derivedBytes: number }> {
+async function runPbkdf2Sha256_100k(): Promise<{ derivedBytes: number }> {
   const enc = new TextEncoder();
   const salt = crypto.getRandomValues(new Uint8Array(16));
-  const t0 = performance.now();
   const key = await crypto.subtle.importKey(
     "raw",
     enc.encode(SYNTHETIC_BENCH_INPUT),
@@ -47,11 +48,7 @@ async function runPbkdf2Sha256_100k(): Promise<{ durationMs: number; derivedByte
     key,
     256
   );
-  const t1 = performance.now();
-  return {
-    durationMs: Number((t1 - t0).toFixed(3)),
-    derivedBytes: bits.byteLength,
-  };
+  return { derivedBytes: bits.byteLength };
 }
 
 function scryptAsync(
@@ -68,20 +65,15 @@ function scryptAsync(
   });
 }
 
-async function runScrypt_16384(): Promise<{ durationMs: number; derivedBytes: number }> {
+async function runScrypt_16384(): Promise<{ derivedBytes: number }> {
   const salt = crypto.getRandomValues(new Uint8Array(16));
-  const t0 = performance.now();
   const buf = await scryptAsync(SYNTHETIC_BENCH_INPUT, salt, 32, {
     N: 16_384,
     r: 8,
     p: 1,
     maxmem: 32 * 1024 * 1024,
   });
-  const t1 = performance.now();
-  return {
-    durationMs: Number((t1 - t0).toFixed(3)),
-    derivedBytes: buf.byteLength,
-  };
+  return { derivedBytes: buf.byteLength };
 }
 
 export async function POST(request: NextRequest) {
@@ -98,6 +90,9 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Forbidden." }, { status: 403 });
   }
 
+  const rawReqId = request.headers.get("x-bench-request-id")?.trim() || "";
+  const benchRequestId = SAFE_REQ_ID_REGEX.test(rawReqId) ? rawReqId : crypto.randomUUID();
+
   let algo: "pbkdf2" | "scrypt" = "pbkdf2";
   try {
     const body = (await request.json()) as { algo?: unknown };
@@ -113,23 +108,38 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Invalid JSON body." }, { status: 400 });
   }
 
-  if (algo === "pbkdf2") {
-    const res = await runPbkdf2Sha256_100k();
-    return NextResponse.json({
-      ok: true,
-      algo: "pbkdf2-hmac-sha256",
-      params: { iterations: 100_000, hash: "SHA-256", keyBits: 256 },
-      durationMs: res.durationMs,
-      derivedBytes: res.derivedBytes,
-    });
-  }
+  const measurement =
+    algo === "pbkdf2"
+      ? await measureKdfOperation(
+          "pbkdf2-hmac-sha256",
+          { iterations: 100_000, hash: "SHA-256", keyBits: 256 },
+          runPbkdf2Sha256_100k,
+          performance,
+          benchRequestId
+        )
+      : await measureKdfOperation(
+          "scrypt",
+          { N: 16_384, r: 8, p: 1, keyBytes: 32 },
+          runScrypt_16384,
+          performance,
+          benchRequestId
+        );
 
-  const res = await runScrypt_16384();
-  return NextResponse.json({
-    ok: true,
-    algo: "scrypt",
-    params: { N: 16_384, r: 8, p: 1, keyBytes: 32 },
-    durationMs: res.durationMs,
-    derivedBytes: res.derivedBytes,
+  // Log terstruktur aman (tanpa secret/password) untuk korelasi dengan Workers Logs / wrangler tail
+  console.info(
+    JSON.stringify({
+      event: "kronabel_kdf_bench",
+      benchRequestId,
+      algo: measurement.algo,
+      ok: measurement.ok,
+      timingStatus: measurement.timingStatus,
+    })
+  );
+
+  return NextResponse.json(measurement, {
+    status: measurement.ok ? 200 : 500,
+    headers: {
+      "x-bench-request-id": benchRequestId,
+    },
   });
 }
