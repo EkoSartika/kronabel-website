@@ -98,6 +98,51 @@ test("Opt-2B: Halaman publik CMS memakai Dynamic SSR (force-dynamic), tidak diko
   assert.match(jsonLdCode, /const SERIALIZED_STRUCTURED_DATA\s*=\s*JSON\.stringify\(/);
 });
 
+test("Phase 18: Static Assets Cache hanya melayani halaman statis non-CMS, CMS & admin tetap force-dynamic", () => {
+  const openNextConfig = readRepoFile("open-next.config.ts");
+  assert.match(openNextConfig, /static-assets-incremental-cache/);
+  assert.match(openNextConfig, /incrementalCache:\s*staticAssetsIncrementalCache/);
+  assert.match(openNextConfig, /enableCacheInterception:\s*true/);
+  assert.doesNotMatch(openNextConfig, /r2IncrementalCache|regionalCache|kvIncrementalCache/);
+
+  const adminLayout = readRepoFile("src/app/admin/layout.tsx");
+  assert.match(
+    adminLayout,
+    /export const dynamic\s*=\s*["']force-dynamic["'];/,
+    "admin/layout.tsx wajib mengekspor force-dynamic agar rute admin tidak masuk staticAssetsIncrementalCache"
+  );
+
+  for (const staticRouteFile of [
+    "src/app/unduh/page.tsx",
+    "src/app/panduan/page.tsx",
+    "src/app/privasi/page.tsx",
+    "src/app/riwayat-versi/page.tsx",
+    "src/app/masukan/page.tsx",
+    "src/app/robots.ts",
+    "src/app/sitemap.ts",
+  ]) {
+    const code = readRepoFile(staticRouteFile);
+    assert.doesNotMatch(
+      code,
+      /getPageContent|getSiteSetting|createClient|createAdminClient|cookies\(|export const revalidate\s*=/,
+      `${staticRouteFile} harus tetap statis murni bebas CMS/revalidate TTL`
+    );
+  }
+
+  const prerenderManifestPath = path.resolve(".next/prerender-manifest.json");
+  if (fs.existsSync(prerenderManifestPath)) {
+    const manifest = JSON.parse(fs.readFileSync(prerenderManifestPath, "utf8"));
+    const routes = manifest.routes || {};
+    for (const key of Object.keys(routes)) {
+      assert.equal(key.startsWith("/admin"), false, `Rute admin ${key} tidak boleh masuk prerender-manifest`);
+    }
+    for (const staticRoute of ["/unduh", "/panduan", "/privasi", "/riwayat-versi", "/masukan", "/robots.txt", "/sitemap.xml"]) {
+      assert.ok(Object.hasOwn(routes, staticRoute), `${staticRoute} harus masuk prerender-manifest`);
+      assert.equal(routes[staticRoute].initialRevalidateSeconds, false, `${staticRoute} harus SSG murni`);
+    }
+  }
+});
+
 test("Tahap A: @supabase/ssr getUser() memicu refresh token dan setAll() saat access token kedaluwarsa", async () => {
   const expiredJwt = makeJwt(-120);
   const freshJwt = makeJwt(3600);
