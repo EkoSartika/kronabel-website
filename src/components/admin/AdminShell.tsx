@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import {
   LayoutDashboard,
   FileText,
@@ -14,57 +14,75 @@ import {
   ExternalLink,
   Menu,
   X,
-  Bell,
   Shield,
 } from "lucide-react";
+import { ACCESS_LOGOUT_PATH, adminFetch } from "@/lib/auth/admin-fetch";
 
 interface AdminShellProps {
   children: React.ReactNode;
   currentPath?: string;
 }
 
+interface ActiveAdminProfile {
+  id: string;
+  email: string;
+  username: string;
+  role: "superadmin" | "admin" | "editor";
+}
+
 export const AdminShell: React.FC<AdminShellProps> = ({ children }) => {
   const pathname = usePathname();
-  const router = useRouter();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [unreadCount, setUnreadCount] = useState<number>(0);
+  const [adminUser, setAdminUser] = useState<ActiveAdminProfile | null>(null);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
 
   const isAuthPage = pathname === "/admin/login" || pathname === "/admin/setup";
 
-  // Ambil unread feedback count untuk badge sidebar
   useEffect(() => {
     if (isAuthPage) return;
 
-    async function fetchBadge() {
+    let cancelled = false;
+
+    async function loadAdminSessionAndBadge() {
       try {
-        const res = await fetch("/api/admin/feedback?limit=1");
-        if (res.ok) {
-          const data = await res.json();
-          setUnreadCount(data.unreadCount || 0);
+        const [meRes, feedbackRes] = await Promise.all([
+          adminFetch("/api/auth/me"),
+          adminFetch("/api/admin/feedback?limit=1"),
+        ]);
+
+        if (!cancelled && meRes.ok) {
+          const meData = (await meRes.json()) as { user?: ActiveAdminProfile };
+          if (meData?.user) {
+            setAdminUser(meData.user);
+          }
+        }
+
+        if (!cancelled && feedbackRes.ok) {
+          const fbData = (await feedbackRes.json()) as { unreadCount?: number };
+          setUnreadCount(fbData.unreadCount || 0);
         }
       } catch {
-        // Abaikan jika server belum terhubung
+        // Kegagalan jaringan ringan diabaikan agar UI shell tetap tampil
       }
     }
 
-    fetchBadge();
+    loadAdminSessionAndBadge();
+
+    return () => {
+      cancelled = true;
+    };
   }, [isAuthPage, pathname]);
 
   const handleLogout = async () => {
     setIsLoggingOut(true);
     try {
-      await fetch("/api/auth/logout", { method: "POST" });
-      router.push("/admin/login");
-      router.refresh();
-    } catch {
-      router.push("/admin/login");
+      await fetch("/api/auth/logout", { method: "POST" }).catch(() => null);
     } finally {
-      setIsLoggingOut(false);
+      window.location.assign(ACCESS_LOGOUT_PATH);
     }
   };
 
-  // Jika halaman login atau setup, tampilkan halaman penuh tanpa sidebar dashboard
   if (isAuthPage) {
     return <div className="min-h-screen bg-ivory-100">{children}</div>;
   }
@@ -182,22 +200,26 @@ export const AdminShell: React.FC<AdminShellProps> = ({ children }) => {
         {/* Sidebar Footer / User Profile & Logout */}
         <div className="p-4 border-t border-forest-900 space-y-2">
           <div className="flex items-center gap-3 px-3 py-2 rounded-lg bg-forest-900/40 text-xs">
-            <div className="w-7 h-7 rounded-full bg-emerald-700 text-white flex items-center justify-center font-bold">
+            <div className="w-7 h-7 rounded-full bg-emerald-700 text-white flex items-center justify-center font-bold shrink-0">
               <Shield className="w-3.5 h-3.5" />
             </div>
             <div className="truncate">
-              <span className="font-bold text-white block truncate">Administrator</span>
-              <span className="text-[10px] text-slate-400 block truncate">admin@kronabel</span>
+              <span className="font-bold text-white block truncate">
+                {adminUser ? `${adminUser.username} (${adminUser.role})` : "Cloudflare Access"}
+              </span>
+              <span className="text-[10px] text-slate-400 block truncate">
+                {adminUser ? adminUser.email : "Memverifikasi sesi..."}
+              </span>
             </div>
           </div>
 
           <button
             onClick={handleLogout}
             disabled={isLoggingOut}
-            className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-xl text-xs font-bold text-red-300 hover:text-white hover:bg-red-500/20 border border-red-500/30 transition-colors"
+            className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-xl text-xs font-bold text-red-300 hover:text-white hover:bg-red-500/20 border border-red-500/30 transition-colors disabled:opacity-50"
           >
             <LogOut className="w-3.5 h-3.5" />
-            <span>{isLoggingOut ? "Keluar..." : "Logout"}</span>
+            <span>{isLoggingOut ? "Mengakhiri Sesi..." : "Logout Access"}</span>
           </button>
         </div>
       </aside>

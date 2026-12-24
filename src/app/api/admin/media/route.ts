@@ -1,49 +1,65 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { getAuthenticatedAdmin } from "@/lib/supabase/server";
-import { validateMediaUpload } from "@/lib/security/media-validation";
+import type { R2Bucket } from "@/types/cloudflare-bindings";
+import { requireAdminPermission } from "@/lib/auth/admin-api";
+import {
+  deleteR2MediaObject,
+  listR2Media,
+  resolveR2Bucket,
+  sanitizeMediaKey,
+  uploadR2Media,
+} from "@/lib/storage/r2";
 
-export async function GET() {
+async function resolveStorageOrUnavailable(): Promise<
+  { ok: true; bucket: R2Bucket } | { ok: false; response: NextResponse }
+> {
+  const bucket = await resolveR2Bucket();
+  if (!bucket) {
+    return {
+      ok: false,
+      response: NextResponse.json(
+        {
+          error: "Penyimpanan media Cloudflare R2 belum tersedia pada lingkungan ini.",
+          code: "STORAGE_UNAVAILABLE",
+        },
+        { status: 503 }
+      ),
+    };
+  }
+  return { ok: true, bucket };
+}
+
+export async function GET(request: NextRequest) {
   try {
-    const auth = await getAuthenticatedAdmin();
-    if (!auth || !auth.user || !auth.role) {
-      return NextResponse.json({ error: "Sesi admin tidak sah." }, { status: 401 });
+    const auth = await requireAdminPermission(request.headers, "media:list");
+    if (!auth.ok) {
+      return auth.response;
     }
 
-    const { supabase } = auth;
-    const { data: files, error } = await supabase.storage
-      .from("website-media")
-      .list("", { sortBy: { column: "created_at", order: "desc" } });
-
-    if (error) {
-      console.error("[Admin Media GET Error]:", error.message);
-      return NextResponse.json({ error: "Gagal memuat daftar media." }, { status: 500 });
+    const storage = await resolveStorageOrUnavailable();
+    if (!storage.ok) {
+      return storage.response;
     }
 
-    const mediaWithUrls = (files || []).map((file) => {
-      const { data: publicUrlData } = supabase.storage
-        .from("website-media")
-        .getPublicUrl(file.name);
-
-      return {
-        ...file,
-        publicUrl: publicUrlData.publicUrl,
-      };
-    });
-
-    return NextResponse.json({ media: mediaWithUrls });
-  } catch {
+    const media = await listR2Media(storage.bucket);
+    return NextResponse.json({ media });
+  } catch (err: unknown) {
+    console.error("[Admin Media GET Error]:", err instanceof Error ? err.message : String(err));
     return NextResponse.json({ error: "Terjadi kesalahan saat memuat daftar media." }, { status: 500 });
   }
 }
 
 export async function POST(request: NextRequest) {
   try {
-    const auth = await getAuthenticatedAdmin();
-    if (!auth || !auth.user || !auth.role) {
-      return NextResponse.json({ error: "Sesi admin tidak sah." }, { status: 401 });
+    const auth = await requireAdminPermission(request.headers, "media:upload");
+    if (!auth.ok) {
+      return auth.response;
     }
 
-    const { supabase } = auth;
+    const storage = await resolveStorageOrUnavailable();
+    if (!storage.ok) {
+      return storage.response;
+    }
+
     const formData = await request.formData();
     const file = formData.get("file") as File | null;
 
@@ -52,90 +68,68 @@ export async function POST(request: NextRequest) {
     }
 
     const fileBytes = new Uint8Array(await file.arrayBuffer());
-    const validation = validateMediaUpload({
+    const uploaded = await uploadR2Media(storage.bucket, {
       bytes: fileBytes,
       mimeType: file.type,
       fileName: file.name,
       sizeBytes: file.size,
+      uploadedBy: auth.user.email,
     });
-
-    if (!validation.valid || !validation.safeFilename) {
-      return NextResponse.json(
-        { error: validation.error || "Berkas media tidak valid." },
-        { status: 400 }
-      );
-    }
-
-    const { data, error } = await supabase.storage
-      .from("website-media")
-      .upload(validation.safeFilename, fileBytes, {
-        cacheControl: "3600",
-        upsert: false,
-        contentType: file.type,
-      });
-
-    if (error) {
-      console.error("[Admin Media Upload Error]:", error.message);
-      return NextResponse.json({ error: "Gagal mengunggah berkas ke penyimpanan media." }, { status: 500 });
-    }
-
-    const { data: publicUrlData } = supabase.storage
-      .from("website-media")
-      .getPublicUrl(data.path);
 
     return NextResponse.json({
       success: true,
       file: {
-        path: data.path,
-        publicUrl: publicUrlData.publicUrl,
+        path: uploaded.path,
+        publicUrl: uploaded.publicUrl,
       },
     });
-  } catch {
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : String(err);
+    if (message.startsWith("INVALID_INPUT:")) {
+      return NextResponse.json({ error: message.replace("INVALID_INPUT:", "").trim() }, { status: 400 });
+    }
+    if (message.startsWith("CONFLICT:")) {
+      return NextResponse.json({ error: message.replace("CONFLICT:", "").trim() }, { status: 409 });
+    }
+    console.error("[Admin Media POST Error]:", message);
     return NextResponse.json({ error: "Terjadi kesalahan saat mengunggah berkas." }, { status: 500 });
   }
 }
 
 export async function DELETE(request: NextRequest) {
   try {
-    const auth = await getAuthenticatedAdmin();
-    if (!auth || !auth.user || !auth.role) {
-      return NextResponse.json({ error: "Sesi admin tidak sah." }, { status: 401 });
+    const auth = await requireAdminPermission(request.headers, "media:delete");
+    if (!auth.ok) {
+      return auth.response;
     }
 
-    if (auth.role !== "superadmin" && auth.role !== "admin") {
-      return NextResponse.json(
-        { error: "Peran Editor tidak memiliki izin untuk menghapus berkas media." },
-        { status: 403 }
-      );
+    const storage = await resolveStorageOrUnavailable();
+    if (!storage.ok) {
+      return storage.response;
     }
 
-    const { supabase } = auth;
-
-    // Gunakan query param "name" (konsisten dengan admin/media page.tsx)
-    const filename = request.nextUrl.searchParams.get("name") ||
-                     request.nextUrl.searchParams.get("filename");
+    const filename =
+      request.nextUrl.searchParams.get("name") ||
+      request.nextUrl.searchParams.get("filename");
 
     if (!filename) {
       return NextResponse.json({ error: "Nama berkas wajib disertakan." }, { status: 400 });
     }
 
-    // Sanitasi: pastikan tidak ada path traversal (hanya nama berkas, bukan path)
-    const safeFilename = filename.replace(/[/\\]/g, "");
-    if (!safeFilename || safeFilename !== filename) {
+    const safeFilename = sanitizeMediaKey(filename);
+    if (!safeFilename) {
       return NextResponse.json({ error: "Nama berkas tidak valid." }, { status: 400 });
     }
 
-    const { error } = await supabase.storage
-      .from("website-media")
-      .remove([safeFilename]);
-
-    if (error) {
-      console.error("[Admin Media DELETE Error]:", error.message);
-      return NextResponse.json({ error: "Gagal menghapus berkas media." }, { status: 500 });
+    const deleted = await deleteR2MediaObject(storage.bucket, safeFilename, auth.user.role);
+    if (!deleted) {
+      return NextResponse.json({ error: "Berkas media tidak ditemukan." }, { status: 404 });
     }
 
     return NextResponse.json({ success: true, message: "Berkas berhasil dihapus." });
-  } catch {
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : String(err);
+    console.error("[Admin Media DELETE Error]:", message);
     return NextResponse.json({ error: "Terjadi kesalahan saat menghapus berkas." }, { status: 500 });
   }
 }

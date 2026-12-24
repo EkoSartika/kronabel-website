@@ -63,9 +63,19 @@
           }
         ]
       },
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "kronabel-db-preview",
+          "database_id": "f4a0c2b6-8a71-4a20-baee-83a25e752a90",
+          "migrations_dir": "d1/migrations"
+        }
+      ],
       "vars": {
         "NEXTJS_ENV": "preview",
         "TRUSTED_PROXY_PLATFORM": "cloudflare",
+        "ACCESS_TEAM_DOMAIN": "https://damp-butterfly-b44a.cloudflareaccess.com",
+        "ACCESS_POLICY_AUD": "f368c36e2e3f57f695fbde526b9047767060c67170a480faf4c56110addc26e2",
         "NEXT_PUBLIC_SUPABASE_URL": "https://preview-isolated.invalid",
         "NEXT_PUBLIC_SUPABASE_ANON_KEY": "preview-isolated-anon-key-not-active",
         "RATE_LIMIT_SALT": "preview-isolated-rate-limit-salt-not-production"

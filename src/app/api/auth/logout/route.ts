@@ -1,19 +1,9 @@
 import { NextResponse } from "next/server";
-import { createClient } from "@/lib/supabase/server";
+import { ACCESS_LOGOUT_PATH } from "@/lib/auth/admin-api";
 
 export async function POST() {
-  try {
-    const supabase = await createClient();
-    if (supabase) {
-      await supabase.auth.signOut();
-    }
-
-    return NextResponse.json({ success: true });
-  } catch {
-    return NextResponse.json(
-      { error: "Gagal memproses logout." },
-      { status: 500 }
-    );
-  }
+  return NextResponse.json({
+    success: true,
+    logoutUrl: ACCESS_LOGOUT_PATH,
+  });
 }
-

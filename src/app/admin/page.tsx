@@ -1,5 +1,6 @@
 import React from "react";
 import Link from "next/link";
+import { headers } from "next/headers";
 import {
   MessageSquare,
   FileText,
@@ -7,17 +8,44 @@ import {
   Image as ImageIcon,
   Settings,
   ArrowRight,
-  Clock,
-  CheckCircle2,
   AlertCircle,
-  ExternalLink,
-  Shield,
-  Sparkles,
 } from "lucide-react";
-import { createClient } from "@/lib/supabase/server";
+import { authenticateAccessAdmin } from "@/lib/auth/d1-access-auth";
+import { resolveD1Database } from "@/lib/db/d1";
+import { queryFeedbackForAdmin } from "@/lib/db/repositories/feedback";
+import { countSiteContents } from "@/lib/db/repositories/content";
 import { SITE_CONFIG } from "@/config/site";
 
 export default async function AdminDashboardPage() {
+  const reqHeaders = await headers();
+  const authRes = await authenticateAccessAdmin({ headers: reqHeaders });
+
+  if (!authRes.ok) {
+    return (
+      <div className="max-w-xl mx-auto mt-12 bg-white rounded-3xl border border-red-200 p-8 shadow-sm space-y-4">
+        <div className="flex items-center gap-3 text-red-700">
+          <AlertCircle className="w-6 h-6 shrink-0" />
+          <h1 className="text-lg font-black">Akses Dashboard Ditolak ({authRes.status})</h1>
+        </div>
+        <p className="text-sm text-slate-600 leading-relaxed">{authRes.error}</p>
+        <div className="flex flex-wrap gap-3 pt-2">
+          <a
+            href="/cdn-cgi/access/logout"
+            className="px-4 py-2 rounded-xl bg-red-700 hover:bg-red-800 text-white text-xs font-bold transition-colors"
+          >
+            Keluar Sesi Cloudflare Access
+          </a>
+          <Link
+            href="/"
+            className="px-4 py-2 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 text-xs font-semibold"
+          >
+            Kembali ke Website Publik
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
   let totalFeedback = 0;
   let unreadFeedback = 0;
   let totalContent = 0;
@@ -29,45 +57,23 @@ export default async function AdminDashboardPage() {
     status: string;
     created_at: string;
   }> = [];
-  let isSupabaseConnected = false;
+  let isD1Connected = false;
 
   try {
-    const supabase = await createClient();
-    if (supabase) {
-      isSupabaseConnected = true;
-
-      // Hitung total feedback
-      const { count: feedbackCount } = await supabase
-        .from("feedback")
-        .select("*", { count: "exact", head: true });
-      totalFeedback = feedbackCount || 0;
-
-      // Hitung feedback baru
-      const { count: unreadCount } = await supabase
-        .from("feedback")
-        .select("*", { count: "exact", head: true })
-        .eq("status", "baru");
-      unreadFeedback = unreadCount || 0;
-
-      // Hitung content blocks
-      const { count: contentCount } = await supabase
-        .from("site_content")
-        .select("*", { count: "exact", head: true });
-      totalContent = contentCount || 0;
-
-      // Ambil 5 feedback terbaru
-      const { data: latestFeedbacks } = await supabase
-        .from("feedback")
-        .select("id, name, category, message, status, created_at")
-        .order("created_at", { ascending: false })
-        .limit(5);
-
-      if (latestFeedbacks) {
-        recentFeedbacks = latestFeedbacks;
-      }
+    const db = await resolveD1Database();
+    if (db) {
+      isD1Connected = true;
+      const [fbResult, contentCount] = await Promise.all([
+        queryFeedbackForAdmin(db, authRes.user.role, { limit: 5, offset: 0 }),
+        countSiteContents(db),
+      ]);
+      totalFeedback = fbResult.total;
+      unreadFeedback = fbResult.unreadCount;
+      recentFeedbacks = fbResult.items;
+      totalContent = contentCount;
     }
   } catch {
-    isSupabaseConnected = false;
+    isD1Connected = false;
   }
 
   const statCards = [
@@ -90,7 +96,7 @@ export default async function AdminDashboardPage() {
     {
       title: "Blok Konten Dikelola",
       value: totalContent || 4,
-      sublabel: "Tersinkronisasi ke database",
+      sublabel: "Tersinkronisasi ke Cloudflare D1",
       icon: FileText,
       color: "from-emerald-600 to-forest-900",
       href: "/admin/konten",
@@ -115,7 +121,7 @@ export default async function AdminDashboardPage() {
     },
     {
       title: "Pustaka Media & Gambar",
-      description: "Unggah tangkapan layar antarmuka, logo, dan ikon ke bucket storage Supabase.",
+      description: "Kelola tangkapan layar antarmuka, logo, dan ikon pada Cloudflare R2 Storage.",
       icon: ImageIcon,
       href: "/admin/media",
       badge: "Storage",
@@ -145,7 +151,8 @@ export default async function AdminDashboardPage() {
             Dashboard Administrator
           </h1>
           <p className="text-sm text-slate-500 mt-1">
-            Selamat datang di pusat pengelolaan konten dan komunikasi website resmi KRONABEL.
+            Masuk sebagai <span className="font-semibold text-slate-700">{authRes.user.email}</span>{" "}
+            (<span className="uppercase font-bold text-emerald-700">{authRes.user.role}</span>)
           </p>
         </div>
 
@@ -153,32 +160,31 @@ export default async function AdminDashboardPage() {
         <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-white border border-slate-200 shadow-sm self-start sm:self-auto">
           <span
             className={`w-2.5 h-2.5 rounded-full ${
-              isSupabaseConnected ? "bg-emerald-500 animate-pulse" : "bg-amber-500"
+              isD1Connected ? "bg-emerald-500 animate-pulse" : "bg-amber-500"
             }`}
           />
           <span className="text-slate-700">
-            {isSupabaseConnected ? "Supabase Terhubung" : "Mode Standalone (Fallback Aktif)"}
+            {isD1Connected ? "Cloudflare D1 Terhubung" : "Database D1 Belum Tersedia"}
           </span>
         </div>
       </div>
 
-      {/* Connection Notice if Not Connected */}
-      {!isSupabaseConnected && (
+      {!isD1Connected && (
         <div className="p-5 rounded-2xl bg-amber-50 border border-amber-200 text-amber-950 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
           <div className="space-y-1">
             <h3 className="font-bold text-sm flex items-center gap-2">
               <AlertCircle className="w-4 h-4 text-amber-600" />
-              Kredensial Supabase Belum Lengkap di Server
+              Binding Cloudflare D1 Belum Aktif
             </h3>
             <p className="text-xs text-amber-900/90 leading-relaxed max-w-3xl">
-              Website publik tetap berjalan 100% normal menggunakan data fallback. Untuk mengaktifkan CMS dinamis dan penyimpanan feedback permanen, tambahkan <code>NEXT_PUBLIC_SUPABASE_URL</code> dan <code>SUPABASE_SERVICE_ROLE_KEY</code> pada konfigurasi environment server/Vercel.
+              Pastikan binding database <code>DB</code> sudah terpasang pada environment target dan migrasi D1 telah diterapkan.
             </p>
           </div>
           <Link
             href="/admin/pengaturan"
             className="shrink-0 px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs shadow-sm transition-all"
           >
-            Petunjuk Setup
+            Buka Pengaturan
           </Link>
         </div>
       )}
@@ -317,4 +323,3 @@ export default async function AdminDashboardPage() {
     </div>
   );
 }
-

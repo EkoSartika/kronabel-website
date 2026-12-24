@@ -26,9 +26,10 @@ test("Opt-1: Middleware matcher dibatasi ke /admin/:path* (Varian A) tanpa catch
   const mw = readRepoFile("src/middleware.ts");
   assert.match(mw, /matcher:\s*\[\s*["']\/admin\/:path\*["']\s*\]/);
   assert.doesNotMatch(mw, /\(\?!/, "Catch-all regex matcher publik harus dihapus");
-  assert.match(mw, /pathname\.startsWith\(["']\/admin["']\)/);
   assert.match(mw, /pathname\s*===\s*["']\/admin\/login["']/);
-  assert.match(mw, /from\(["']admin_users["']\)/);
+  assert.match(mw, /pathname\s*===\s*["']\/admin\/setup["']/);
+  assert.match(mw, /authenticateAccessAdmin/);
+  assert.match(mw, /verifyCloudflareAccessJwt/);
 });
 
 test("Opt-2: createPublicClient dan getPageContent bebas cookies() dan short-circuit pada env kosong/.invalid", async () => {
@@ -258,13 +259,13 @@ test("Tahap A: Refresh token kedaluwarsa menolak sesi dan API CMS tetap menegakk
     "src/app/api/admin/settings/route.ts",
   ]) {
     const code = readRepoFile(route);
-    assert.match(code, /getAuthenticatedAdmin\(\)/);
-    assert.match(code, /if\s*\(!auth\s*\|\|\s*!auth\.user\s*\|\|\s*!auth\.role\)/);
+    assert.match(code, /requireAdminPermission\(/);
+    assert.match(code, /if\s*\(!auth\.ok\)/);
   }
 
   const contentRoute = readRepoFile("src/app/api/admin/content/route.ts");
   const settingsRoute = readRepoFile("src/app/api/admin/settings/route.ts");
   assert.match(contentRoute, /revalidatePath\(["']\/["'],\s*["']layout["']\)/);
   assert.match(settingsRoute, /revalidatePath\(["']\/["'],\s*["']layout["']\)/);
-  assert.match(settingsRoute, /auth\.role\s*!==\s*["']superadmin["']\s*&&\s*auth\.role\s*!==\s*["']admin["']/);
+  assert.match(settingsRoute, /"settings:write"/);
 });

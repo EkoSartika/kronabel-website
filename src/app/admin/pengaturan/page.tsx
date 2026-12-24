@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback } from "react";
 import { SITE_CONFIG } from "@/config/site";
+import { adminFetch } from "@/lib/auth/admin-fetch";
 
 interface GeneralSettings {
   brandName: string;
@@ -135,7 +136,7 @@ export default function AdminSettingsPage() {
   const fetchSettings = useCallback(async () => {
     try {
       setLoading(true);
-      const res = await fetch("/api/admin/settings");
+      const res = await adminFetch("/api/admin/settings");
       const data = await res.json();
       if (res.ok && data.settings) {
         setSettings(mergeStructuredSettings(data.settings));
@@ -178,7 +179,7 @@ export default function AdminSettingsPage() {
       ];
 
       for (const entry of entries) {
-        const res = await fetch("/api/admin/settings", {
+        const res = await adminFetch("/api/admin/settings", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({

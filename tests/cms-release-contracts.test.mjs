@@ -16,7 +16,7 @@ function readRepoFile(relativePath) {
 
 test('Phase 3A Contracts - Admin setup GET does not leak diagnostics & POST enforces setup secret', () => {
   const setupRoute = readRepoFile('src/app/api/admin/setup/route.ts');
-  const getHandlerMatch = setupRoute.match(/export async function GET\(\)[\s\S]*?^export async function POST/m);
+  const getHandlerMatch = setupRoute.match(/export async function GET\([^)]*\)[\s\S]*?^export async function POST/m);
   assert.ok(getHandlerMatch, 'GET handler must exist in setup/route.ts');
   const getHandlerJsonBodies = [...getHandlerMatch[0].matchAll(/NextResponse\.json\(\s*\{([\s\S]*?)\}/g)]
     .map((m) => m[1])
@@ -42,6 +42,8 @@ test('Phase 3A Contracts - Admin setup GET does not leak diagnostics & POST enfo
   assert.ok(!setupRoute.includes('adminCount'), 'adminCount must not exist anywhere in setup/route.ts');
 
   assert.match(setupRoute, /verifySetupSecret/);
+  assert.match(setupRoute, /verifyCloudflareAccessJwt/);
+  assert.match(setupRoute, /tryInsertFirstSuperadmin/);
   assert.match(setupRoute, /checkRateLimit/);
   assert.match(setupRoute, /status:\s*503/);
 });
@@ -54,28 +56,33 @@ test('Phase 3A Contracts - All admin API routes enforce authentication and media
     const routeCode = readRepoFile(`src/app/api/admin/${dir.name}/route.ts`);
     if (dir.name === 'setup') {
       assert.match(routeCode, /verifySetupSecret/, 'setup route must validate ADMIN_SETUP_SECRET');
+      assert.match(routeCode, /verifyCloudflareAccessJwt/, 'setup route must verify Cloudflare Access JWT');
     } else {
-      assert.match(routeCode, /getAuthenticatedAdmin/, `${dir.name} route must call getAuthenticatedAdmin`);
+      assert.match(routeCode, /requireAdminPermission/, `${dir.name} route must call requireAdminPermission`);
     }
   }
 
   const mediaRoute = readRepoFile('src/app/api/admin/media/route.ts');
-  const mediaGetBlock = mediaRoute.match(/export async function GET\(\)[\s\S]*?^export async function POST/m)?.[0] || '';
-  const mediaPostBlock = mediaRoute.match(/export async function POST\([\s\S]*?^export async function DELETE/m)?.[0] || '';
-  const mediaDeleteBlock = mediaRoute.match(/export async function DELETE\([\s\S]*$/m)?.[0] || '';
-  assert.ok(!mediaGetBlock.includes('"superadmin"'), 'GET media must remain accessible to editor role');
-  assert.ok(!mediaPostBlock.includes('"superadmin"'), 'POST media upload must remain accessible to editor role');
-  assert.match(mediaPostBlock, /validateMediaUpload/);
-  assert.match(mediaDeleteBlock, /auth\.role\s*!==\s*"superadmin"\s*&&\s*auth\.role\s*!==\s*"admin"/);
-  assert.match(mediaDeleteBlock, /status:\s*403/);
+  const mediaGetBlock = mediaRoute.match(/export async function GET\([^)]*\)[\s\S]*?^export async function POST/m)?.[0] || '';
+  const mediaPostBlock = mediaRoute.match(/export async function POST\([^)]*\)[\s\S]*?^export async function DELETE/m)?.[0] || '';
+  const mediaDeleteBlock = mediaRoute.match(/export async function DELETE\([^)]*\)[\s\S]*$/m)?.[0] || '';
+  assert.match(mediaGetBlock, /"media:list"/, 'GET media must check media:list permission');
+  assert.match(mediaPostBlock, /"media:upload"/, 'POST media upload must check media:upload permission');
+  assert.match(mediaPostBlock, /uploadR2Media/);
+  assert.match(mediaDeleteBlock, /"media:delete"/, 'DELETE media must enforce media:delete (blocks editor 403)');
+  assert.match(mediaRoute, /STORAGE_UNAVAILABLE/);
+  assert.match(mediaRoute, /status:\s*503/);
 
   const feedbackPublicRoute = readRepoFile('src/app/api/feedback/route.ts');
   assert.ok(!feedbackPublicRoute.includes('kronabel-salt'), 'Static kronabel-salt fallback must be removed');
   assert.match(feedbackPublicRoute, /hashClientIdentifier/);
 
   const loginRoute = readRepoFile('src/app/api/auth/login/route.ts');
-  assert.match(loginRoute, /checkRateLimit/);
-  assert.match(loginRoute, /status:\s*429/);
+  assert.match(loginRoute, /status:\s*410/);
+  assert.match(loginRoute, /LEGACY_AUTH_DISABLED/);
+
+  const meRoute = readRepoFile('src/app/api/auth/me/route.ts');
+  assert.match(meRoute, /requireAdminUser/);
 
   const middlewareCode = readRepoFile('src/middleware.ts');
   const loginPageCode = readRepoFile('src/app/admin/login/page.tsx');
@@ -85,13 +92,15 @@ test('Phase 3A Contracts - All admin API routes enforce authentication and media
 
 test('Phase 3B Contracts - Masukan pagination/response & Pengaturan JSONB structure aligned', () => {
   const adminFeedbackApi = readRepoFile('src/app/api/admin/feedback/route.ts');
+  const feedbackRepo = readRepoFile('src/lib/db/repositories/feedback.ts');
   const adminFeedbackPage = readRepoFile('src/app/admin/masukan/page.tsx');
 
-  // API supports both page & offset, sanitizes search, and returns feedbacks + feedback
-  assert.match(adminFeedbackApi, /sanitizePostgrestSearch/);
+  // API supports both page & offset, sanitizes LIKE search in D1 repo, and returns feedbacks + feedback
+  assert.match(adminFeedbackApi, /queryFeedbackForAdmin/);
+  assert.match(feedbackRepo, /buildSqlLikePattern/);
   assert.match(adminFeedbackApi, /searchParams\.get\("page"\)/);
-  assert.match(adminFeedbackApi, /feedbacks:\s*data\s*\|\|\s*\[\]/);
-  assert.match(adminFeedbackApi, /feedback:\s*data\s*\|\|\s*\[\]/);
+  assert.match(adminFeedbackApi, /feedbacks:\s*items/);
+  assert.match(adminFeedbackApi, /feedback:\s*items/);
   assert.match(adminFeedbackPage, /params\.set\("page",\s*page\.toString\(\)\)/);
   assert.match(adminFeedbackPage, /params\.set\("limit",\s*pageSize\.toString\(\)\)/);
   assert.match(adminFeedbackPage, /data\.feedbacks\s*\|\|\s*data\.feedback/);
@@ -179,7 +188,6 @@ test('Phase 11 Contracts - Durable Objects SQLite rate limiter replaces globalTh
   assert.match(rateLimitCode, /unavailable:\s*true/);
 
   for (const caller of [
-    'src/app/api/auth/login/route.ts',
     'src/app/api/admin/setup/route.ts',
     'src/app/api/feedback/route.ts',
   ]) {
@@ -188,6 +196,9 @@ test('Phase 11 Contracts - Durable Objects SQLite rate limiter replaces globalTh
     assert.match(code, /\.unavailable/, `${caller} must handle unavailable fail-closed 503`);
     assert.match(code, /Retry-After/, `${caller} must preserve Retry-After header`);
   }
+
+  const loginCode = readRepoFile('src/app/api/auth/login/route.ts');
+  assert.match(loginCode, /status:\s*410/, 'Legacy login endpoint must stay disabled with 410');
 
   const wranglerConfig = readRepoFile('wrangler.jsonc');
   assert.match(wranglerConfig, /"main":\s*"\.\/worker\.ts"/);

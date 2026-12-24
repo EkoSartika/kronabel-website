@@ -1,5 +1,10 @@
-import { NextResponse } from "next/server";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { NextResponse, type NextRequest } from "next/server";
+import { verifyCloudflareAccessJwt } from "@/lib/auth/cloudflare-access";
+import { resolveD1Database } from "@/lib/db/d1";
+import {
+  countAdminUsers,
+  tryInsertFirstSuperadmin,
+} from "@/lib/db/repositories/admin-users";
 import { verifySetupSecret } from "@/lib/security/setup-secret";
 import {
   checkRateLimit,
@@ -7,43 +12,44 @@ import {
   hashClientIdentifier,
 } from "@/lib/security/rate-limit";
 
-export async function GET() {
-  try {
-    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-    const hasServiceKey = Boolean(process.env.SUPABASE_SERVICE_ROLE_KEY);
-    const hasAnonKey = Boolean(process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY);
+const ACCESS_MANAGED_HASH_MARKER = "!CF_ACCESS_MANAGED!";
+const ACCESS_MANAGED_SALT_MARKER = "none";
+const ACCESS_MANAGED_ALGO_MARKER = "cloudflare-access-rs256";
 
-    if (!supabaseUrl || !hasServiceKey || !hasAnonKey) {
+export async function GET(request: NextRequest) {
+  try {
+    const jwtRes = await verifyCloudflareAccessJwt({ headers: request.headers });
+    if (!jwtRes.ok) {
+      return NextResponse.json(
+        {
+          configured: jwtRes.code !== "ACCESS_NOT_CONFIGURED",
+          connected: false,
+          isSetupLocked: false,
+          code: jwtRes.code,
+          message: jwtRes.error,
+        },
+        { status: jwtRes.status }
+      );
+    }
+
+    const db = await resolveD1Database();
+    if (!db) {
       return NextResponse.json(
         {
           configured: false,
           connected: false,
           isSetupLocked: false,
-          message: "Konfigurasi koneksi server belum lengkap.",
+          message: "Database D1 belum tersedia pada lingkungan server.",
         },
         { status: 503 }
       );
     }
 
-    const adminSupabase = createAdminClient();
-    if (!adminSupabase) {
-      return NextResponse.json(
-        {
-          configured: false,
-          connected: false,
-          isSetupLocked: false,
-          message: "Gagal menginisialisasi koneksi database.",
-        },
-        { status: 500 }
-      );
-    }
-
-    const { count, error: countError } = await adminSupabase
-      .from("admin_users")
-      .select("*", { count: "exact", head: true });
-
-    if (countError) {
-      console.error("[Admin Setup Status Error]:", countError.code || "ERR", countError.message);
+    let totalUsers = 0;
+    try {
+      totalUsers = await countAdminUsers(db);
+    } catch (err: unknown) {
+      console.error("[Admin Setup Status Error]:", err instanceof Error ? err.message : String(err));
       return NextResponse.json(
         {
           configured: true,
@@ -55,15 +61,16 @@ export async function GET() {
       );
     }
 
-    const isLocked = (count || 0) > 0;
+    const isLocked = totalUsers > 0;
 
     return NextResponse.json({
       configured: true,
       connected: true,
       isSetupLocked: isLocked,
+      authenticatedEmail: jwtRes.claims.email,
       message: isLocked
-        ? "Sistem sudah memiliki administrator aktif. Form setup dinonaktifkan."
-        : "Database terhubung dengan baik. Siap membuat akun administrator pertama dengan token setup.",
+        ? "Sistem sudah memiliki superadmin aktif. Form setup dinonaktifkan."
+        : "Database D1 terhubung dan sesi Cloudflare Access terverifikasi. Siap mendaftarkan superadmin pertama dengan ADMIN_SETUP_SECRET.",
     });
   } catch (err: unknown) {
     console.error("[Admin Setup Status Exception]:", err instanceof Error ? err.message : String(err));
@@ -72,14 +79,14 @@ export async function GET() {
         configured: false,
         connected: false,
         isSetupLocked: false,
-        message: "Terjadi kesalahan internal saat memeriksa status koneksi.",
+        message: "Terjadi kesalahan internal saat memeriksa status inisialisasi.",
       },
       { status: 500 }
     );
   }
 }
 
-export async function POST(request: Request) {
+export async function POST(request: NextRequest) {
   try {
     const clientIp = extractClientIdentifier(request.headers);
     const ipHash = hashClientIdentifier(clientIp);
@@ -104,16 +111,23 @@ export async function POST(request: Request) {
       );
     }
 
-    let body: { email?: unknown; password?: unknown; username?: unknown; setupSecret?: unknown };
+    const jwtRes = await verifyCloudflareAccessJwt({ headers: request.headers });
+    if (!jwtRes.ok) {
+      return NextResponse.json(
+        { error: jwtRes.error, code: jwtRes.code },
+        { status: jwtRes.status }
+      );
+    }
+
+    let body: { email?: unknown; username?: unknown; setupSecret?: unknown };
     try {
       body = await request.json();
     } catch {
       return NextResponse.json({ error: "Format payload JSON tidak valid." }, { status: 400 });
     }
 
-    const { email, password, username, setupSecret } = body || {};
+    const { email, username, setupSecret } = body || {};
 
-    // Validasi wajib & constant-time atas ADMIN_SETUP_SECRET sebelum menyentuh database (fail-closed)
     const secretCheck = verifySetupSecret(setupSecret, process.env.ADMIN_SETUP_SECRET);
     if (!secretCheck.configured) {
       return NextResponse.json({ error: secretCheck.reason }, { status: 503 });
@@ -122,48 +136,38 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: secretCheck.reason }, { status: 403 });
     }
 
-    const adminSupabase = createAdminClient();
-    if (!adminSupabase) {
+    // Ikat pendaftaran superadmin pertama secara ketat ke email yang terverifikasi di JWT Access
+    const verifiedEmail = jwtRes.claims.email.trim().toLowerCase();
+    if (typeof email === "string" && email.trim() && email.trim().toLowerCase() !== verifiedEmail) {
       return NextResponse.json(
         {
           error:
-            "Koneksi Service Role Supabase belum dikonfigurasi. Pastikan NEXT_PUBLIC_SUPABASE_URL dan SUPABASE_SERVICE_ROLE_KEY telah diatur di Environment Variables.",
+            "Email setup harus sama persis dengan identitas Cloudflare Access yang sedang aktif.",
         },
+        { status: 403 }
+      );
+    }
+
+    const db = await resolveD1Database();
+    if (!db) {
+      return NextResponse.json(
+        { error: "Database D1 belum tersedia pada server." },
         { status: 503 }
       );
     }
 
-    // Periksa apakah sudah ada admin terdaftar di sistem
-    const { count, error: countError } = await adminSupabase
-      .from("admin_users")
-      .select("*", { count: "exact", head: true });
+    const cleanUsername =
+      typeof username === "string" && username.trim() ? username.trim().slice(0, 64) : "superadmin";
 
-    if (countError) {
-      console.error("[Admin Setup POST Table Check Error]:", countError.code || "ERR", countError.message);
-      const errMsg = countError.message || countError.details || countError.hint || "";
-      const isTableNotFound =
-        countError.code === "PGRST205" ||
-        countError.code === "42P01" ||
-        errMsg.toLowerCase().includes("does not exist") ||
-        errMsg.toLowerCase().includes("not found");
-      const isAuthError =
-        countError.code === "PGRST301" ||
-        errMsg.toLowerCase().includes("jwt") ||
-        errMsg.toLowerCase().includes("api key") ||
-        errMsg.toLowerCase().includes("unauthorized");
+    const inserted = await tryInsertFirstSuperadmin(db, {
+      email: verifiedEmail,
+      username: cleanUsername,
+      passwordHash: ACCESS_MANAGED_HASH_MARKER,
+      passwordSalt: ACCESS_MANAGED_SALT_MARKER,
+      passwordAlgo: ACCESS_MANAGED_ALGO_MARKER,
+    });
 
-      let errorMsg = "Tabel admin_users belum dapat diakses di database Supabase.";
-      if (isTableNotFound) {
-        errorMsg = "Tabel admin_users belum ditemukan di database proyek Supabase yang terhubung.";
-      } else if (isAuthError) {
-        errorMsg = "Kunci SUPABASE_SERVICE_ROLE_KEY tidak cocok dengan proyek Supabase ini.";
-      }
-
-      return NextResponse.json({ error: errorMsg }, { status: 400 });
-    }
-
-    // Jika sudah ada admin, tolak inisialisasi ulang
-    if (count && count > 0) {
+    if (!inserted.created) {
       return NextResponse.json(
         {
           error:
@@ -173,75 +177,21 @@ export async function POST(request: Request) {
       );
     }
 
-    const cleanEmail = typeof email === "string" ? email.trim().toLowerCase() : "";
-    const cleanPassword = typeof password === "string" ? password : "";
-    const cleanUsername = typeof username === "string" && username.trim() ? username.trim() : "admin";
-
-    if (!cleanEmail || cleanPassword.length < 8) {
-      return NextResponse.json(
-        { error: "Email wajib diisi dan kata sandi minimal 8 karakter." },
-        { status: 400 }
-      );
-    }
-
-    // Cegah penggunaan password bawaan yang tidak aman
-    if (
-      cleanPassword.toLowerCase() === "admin" ||
-      cleanPassword.toLowerCase() === "admin123" ||
-      cleanPassword.toLowerCase() === "password"
-    ) {
-      return NextResponse.json(
-        { error: "Kata sandi terlalu mudah ditebak. Harap gunakan kata sandi yang lebih kuat." },
-        { status: 400 }
-      );
-    }
-
-    // 1. Buat user di Supabase Auth
-    const { data: authUser, error: authError } =
-      await adminSupabase.auth.admin.createUser({
-        email: cleanEmail,
-        password: cleanPassword,
-        email_confirm: true,
-        user_metadata: {
-          username: cleanUsername,
-          role: "superadmin",
-        },
-      });
-
-    if (authError || !authUser.user) {
-      return NextResponse.json(
-        { error: authError?.message || "Gagal membuat akun autentikasi Supabase." },
-        { status: 400 }
-      );
-    }
-
-    // 2. Daftarkan di tabel admin_users
-    const { error: dbError } = await adminSupabase.from("admin_users").insert({
-      id: authUser.user.id,
-      username: cleanUsername,
-      role: "superadmin",
-    });
-
-    if (dbError) {
-      // Rollback auth user jika insert tabel gagal
-      await adminSupabase.auth.admin.deleteUser(authUser.user.id);
-      console.error("[Admin Setup DB Insert Error]:", dbError.message);
-      return NextResponse.json(
-        { error: "Gagal menyimpan data administrator ke database." },
-        { status: 500 }
-      );
-    }
-
     return NextResponse.json({
       success: true,
+      user: inserted.user,
       message:
-        "Akun administrator pertama berhasil dibuat. Silakan login ke Dashboard Admin KRONABEL.",
+        "Akun superadmin pertama berhasil didaftarkan untuk autentikasi Cloudflare Access.",
     });
-  } catch {
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : String(err);
+    if (message.startsWith("INVALID_INPUT:")) {
+      return NextResponse.json({ error: message.replace("INVALID_INPUT:", "").trim() }, { status: 400 });
+    }
+    console.error("[Admin Setup POST Exception]:", message);
     return NextResponse.json(
       { error: "Terjadi kesalahan internal pada server saat inisialisasi admin." },
       { status: 500 }
     );
   }
 }
-

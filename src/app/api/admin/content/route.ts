@@ -1,92 +1,91 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { revalidatePath } from "next/cache";
-import { getAuthenticatedAdmin } from "@/lib/supabase/server";
+import { requireAdminPermission } from "@/lib/auth/admin-api";
+import {
+  listSiteContentsForAdmin,
+  saveSiteContentWithHistory,
+} from "@/lib/db/repositories/content";
 
 export async function GET(request: NextRequest) {
   try {
-    const auth = await getAuthenticatedAdmin();
-    if (!auth || !auth.user || !auth.role) {
-      return NextResponse.json({ error: "Sesi admin tidak sah." }, { status: 401 });
+    const auth = await requireAdminPermission(request.headers, "content:read");
+    if (!auth.ok) {
+      return auth.response;
     }
 
-    const { supabase } = auth;
     const page = request.nextUrl.searchParams.get("page");
-    let query = supabase.from("site_content").select("*").order("updated_at", { ascending: false });
-
-    if (page) {
-      query = query.eq("page", page);
-    }
-
-    const { data, error } = await query;
-    if (error) {
-      console.error("[Admin Content GET Error]:", error.message);
-      return NextResponse.json({ error: "Gagal memuat daftar konten." }, { status: 500 });
-    }
-
-    return NextResponse.json({ contents: data });
-  } catch {
-    return NextResponse.json({ error: "Terjadi kesalahan internal server." }, { status: 500 });
+    const contents = await listSiteContentsForAdmin(auth.db, auth.user.role, page);
+    return NextResponse.json({ contents });
+  } catch (err: unknown) {
+    console.error("[Admin Content GET Error]:", err instanceof Error ? err.message : String(err));
+    return NextResponse.json({ error: "Gagal memuat daftar konten." }, { status: 500 });
   }
 }
 
 export async function POST(request: NextRequest) {
   try {
-    const auth = await getAuthenticatedAdmin();
-    if (!auth || !auth.user || !auth.role) {
-      return NextResponse.json({ error: "Sesi admin tidak sah." }, { status: 401 });
+    const auth = await requireAdminPermission(request.headers, "content:write");
+    if (!auth.ok) {
+      return auth.response;
     }
 
-    const { supabase, user } = auth;
-    const body = await request.json();
-    const { key, page, section, title, content, status } = body;
-
-    if (!key || !page || !section || !content) {
-      return NextResponse.json({ error: "Parameter key, page, section, dan content wajib diisi." }, { status: 400 });
+    let body: {
+      key?: unknown;
+      page?: unknown;
+      section?: unknown;
+      title?: unknown;
+      content?: unknown;
+      status?: unknown;
+    };
+    try {
+      body = await request.json();
+    } catch {
+      return NextResponse.json({ error: "Format payload JSON tidak valid." }, { status: 400 });
     }
 
-    const validStatus = status === "draft" ? "draft" : "published";
-
-    // 1. Simpan/perbarui di tabel site_content
-    const { data: updatedContent, error: upsertError } = await supabase
-      .from("site_content")
-      .upsert({
-        key,
-        page,
-        section,
-        title: title || null,
-        content,
-        status: validStatus,
-        updated_at: new Date().toISOString(),
-        updated_by: user.id,
-      })
-      .select()
-      .single();
-
-    if (upsertError) {
-      console.error("[Admin Content POST Error]:", upsertError.message);
-      return NextResponse.json({ error: "Gagal menyimpan pembaruan konten." }, { status: 500 });
+    const { key, page, section, title, content, status } = body || {};
+    if (
+      typeof key !== "string" ||
+      !key.trim() ||
+      typeof page !== "string" ||
+      !page.trim() ||
+      typeof section !== "string" ||
+      !section.trim() ||
+      !content ||
+      typeof content !== "object" ||
+      Array.isArray(content)
+    ) {
+      return NextResponse.json(
+        { error: "Parameter key, page, section, dan objek content wajib diisi." },
+        { status: 400 }
+      );
     }
 
-    // 2. Simpan jejak audit ke content_history
-    await supabase.from("content_history").insert({
-      content_key: key,
+    const saved = await saveSiteContentWithHistory(auth.db, auth.user.id, auth.user.role, {
+      key,
       page,
       section,
-      content,
-      status: validStatus,
-      changed_by: user.id,
+      title: typeof title === "string" ? title : null,
+      content: content as Record<string, unknown>,
+      status: status === "draft" ? "draft" : "published",
     });
 
-    // 3. Revalidasi cache halaman publik agar perubahan langsung aktif tanpa redeploy
     try {
       revalidatePath("/", "layout");
     } catch {
       // Abaikan jika dipanggil di luar konteks request cache
     }
 
-    return NextResponse.json({ success: true, data: updatedContent });
-  } catch {
-    return NextResponse.json({ error: "Terjadi kesalahan internal saat menyimpan konten." }, { status: 500 });
+    return NextResponse.json({ success: true, data: saved });
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : String(err);
+    if (message.startsWith("INVALID_INPUT:")) {
+      return NextResponse.json({ error: message.replace("INVALID_INPUT:", "").trim() }, { status: 400 });
+    }
+    console.error("[Admin Content POST Error]:", message);
+    return NextResponse.json(
+      { error: "Gagal menyimpan pembaruan konten ke database." },
+      { status: 500 }
+    );
   }
 }
-

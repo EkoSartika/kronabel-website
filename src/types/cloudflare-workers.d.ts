@@ -41,6 +41,8 @@ interface CloudflareEnv {
   MEDIA_BUCKET?: import("./cloudflare-bindings").R2Bucket;
   RATE_LIMITER?: DurableObjectNamespaceLike;
   RATE_LIMIT_SALT?: string;
+  ACCESS_TEAM_DOMAIN?: string;
+  ACCESS_POLICY_AUD?: string;
   SESSION_SECRET?: string;
   PASSWORD_PEPPER?: string;
   ADMIN_SETUP_SECRET?: string;

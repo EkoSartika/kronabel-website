@@ -18,6 +18,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import { SITE_CONFIG } from "@/config/site";
+import { adminFetch } from "@/lib/auth/admin-fetch";
 
 interface SectionContent {
   key: string;
@@ -110,7 +111,7 @@ export default function AdminContentPage() {
     async function loadSavedContents() {
       setLoading(true);
       try {
-        const res = await fetch("/api/admin/content");
+        const res = await adminFetch("/api/admin/content");
         if (res.ok) {
           const data = await res.json();
           const contents: SectionContent[] = data.contents || [];
@@ -157,7 +158,7 @@ export default function AdminContentPage() {
     setAlert(null);
 
     try {
-      const res = await fetch("/api/admin/content", {
+      const res = await adminFetch("/api/admin/content", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({

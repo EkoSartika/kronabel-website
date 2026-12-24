@@ -1,57 +1,64 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { revalidatePath } from "next/cache";
-import { getAuthenticatedAdmin } from "@/lib/supabase/server";
+import { requireAdminPermission } from "@/lib/auth/admin-api";
+import {
+  getAllSiteSettingsForAdmin,
+  upsertSiteSetting,
+} from "@/lib/db/repositories/settings";
 
 const PUBLIC_SETTING_KEYS = new Set(["general", "donation", "release"]);
 const ALLOWED_SETTING_KEYS = new Set(["general", "donation", "release"]);
 
-export async function GET() {
+export async function GET(request: NextRequest) {
   try {
-    const auth = await getAuthenticatedAdmin();
-    if (!auth || !auth.user || !auth.role) {
-      return NextResponse.json({ error: "Sesi admin tidak sah." }, { status: 401 });
+    const auth = await requireAdminPermission(request.headers, "settings:read");
+    if (!auth.ok) {
+      return auth.response;
     }
 
-    const { supabase } = auth;
-    const { data, error } = await supabase.from("site_settings").select("*");
-    if (error) {
-      console.error("[Admin Settings GET Error]:", error.message);
-      return NextResponse.json({ error: "Gagal memuat pengaturan website." }, { status: 500 });
-    }
-
-    const settingsMap: Record<string, unknown> = {};
-    (data || []).forEach((item) => {
-      settingsMap[item.key] = item.value;
-    });
-
-    return NextResponse.json({ settings: settingsMap, raw: data });
-  } catch {
-    return NextResponse.json({ error: "Terjadi kesalahan internal server." }, { status: 500 });
+    const { settingsMap, raw } = await getAllSiteSettingsForAdmin(auth.db, auth.user.role);
+    return NextResponse.json({ settings: settingsMap, raw });
+  } catch (err: unknown) {
+    console.error("[Admin Settings GET Error]:", err instanceof Error ? err.message : String(err));
+    return NextResponse.json({ error: "Gagal memuat pengaturan website." }, { status: 500 });
   }
 }
 
 export async function POST(request: NextRequest) {
   try {
-    const auth = await getAuthenticatedAdmin();
-    if (!auth || !auth.user || !auth.role) {
-      return NextResponse.json({ error: "Sesi admin tidak sah." }, { status: 401 });
+    const auth = await requireAdminPermission(request.headers, "settings:write");
+    if (!auth.ok) {
+      return auth.response;
     }
 
-    // Role check: hanya superadmin dan admin yang boleh ubah pengaturan website
-    if (auth.role !== "superadmin" && auth.role !== "admin") {
-      return NextResponse.json(
-        { error: "Peran Editor tidak memiliki izin untuk mengubah konfigurasi dan pengaturan website." },
-        { status: 403 }
-      );
+    let body: {
+      key?: unknown;
+      value?: unknown;
+      description?: unknown;
+      is_public?: unknown;
+    };
+    try {
+      body = await request.json();
+    } catch {
+      return NextResponse.json({ error: "Format payload JSON tidak valid." }, { status: 400 });
     }
 
-    const { supabase, user } = auth;
-    const body = await request.json();
-    const { key, value, description, is_public } = body;
+    const { key, value, description, is_public } = body || {};
 
-    if (!key || typeof key !== "string" || !ALLOWED_SETTING_KEYS.has(key) || value === undefined || typeof value !== "object" || value === null || Array.isArray(value)) {
+    if (
+      !key ||
+      typeof key !== "string" ||
+      !ALLOWED_SETTING_KEYS.has(key) ||
+      value === undefined ||
+      typeof value !== "object" ||
+      value === null ||
+      Array.isArray(value)
+    ) {
       return NextResponse.json(
-        { error: "Parameter key harus berupa 'general', 'donation', atau 'release' dengan value objek JSONB." },
+        {
+          error:
+            "Parameter key harus berupa 'general', 'donation', atau 'release' dengan value objek JSONB.",
+        },
         { status: 400 }
       );
     }
@@ -59,23 +66,12 @@ export async function POST(request: NextRequest) {
     const resolvedIsPublic =
       typeof is_public === "boolean" ? is_public : PUBLIC_SETTING_KEYS.has(key);
 
-    const { data, error } = await supabase
-      .from("site_settings")
-      .upsert({
-        key,
-        value,
-        is_public: resolvedIsPublic,
-        description: description || null,
-        updated_at: new Date().toISOString(),
-        updated_by: user.id,
-      })
-      .select()
-      .single();
-
-    if (error) {
-      console.error("[Admin Settings POST Error]:", error.message);
-      return NextResponse.json({ error: "Gagal menyimpan pengaturan ke database." }, { status: 500 });
-    }
+    const setting = await upsertSiteSetting(auth.db, auth.user.id, auth.user.role, {
+      key,
+      value: value as Record<string, unknown>,
+      description: typeof description === "string" ? description : null,
+      is_public: resolvedIsPublic,
+    });
 
     try {
       revalidatePath("/", "layout");
@@ -83,9 +79,13 @@ export async function POST(request: NextRequest) {
       // Abaikan jika di luar cache context
     }
 
-    return NextResponse.json({ success: true, setting: data });
-  } catch {
+    return NextResponse.json({ success: true, setting });
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : String(err);
+    if (message.startsWith("INVALID_INPUT:")) {
+      return NextResponse.json({ error: message.replace("INVALID_INPUT:", "").trim() }, { status: 400 });
+    }
+    console.error("[Admin Settings POST Error]:", message);
     return NextResponse.json({ error: "Gagal menyimpan pengaturan." }, { status: 500 });
   }
 }
-

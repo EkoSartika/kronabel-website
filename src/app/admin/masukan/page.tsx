@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
+import { adminFetch } from "@/lib/auth/admin-fetch";
 
 interface FeedbackItem {
   id: string;
@@ -46,7 +47,7 @@ export default function AdminFeedbackPage() {
       params.set("page", page.toString());
       params.set("limit", pageSize.toString());
 
-      const res = await fetch(`/api/admin/feedback?${params.toString()}`);
+      const res = await adminFetch(`/api/admin/feedback?${params.toString()}`);
       const data = await res.json();
 
       if (res.ok) {
@@ -69,7 +70,7 @@ export default function AdminFeedbackPage() {
   const handleStatusChange = async (id: string, newStatus: string) => {
     try {
       setUpdatingId(id);
-      const res = await fetch("/api/admin/feedback", {
+      const res = await adminFetch("/api/admin/feedback", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ id, status: newStatus }),
@@ -97,7 +98,7 @@ export default function AdminFeedbackPage() {
   const handleDelete = async (id: string) => {
     try {
       setIsDeleting(true);
-      const res = await fetch(`/api/admin/feedback?id=${encodeURIComponent(id)}`, {
+      const res = await adminFetch(`/api/admin/feedback?id=${encodeURIComponent(id)}`, {
         method: "DELETE",
       });
       const data = await res.json();

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef, useCallback } from "react";
+import { adminFetch } from "@/lib/auth/admin-fetch";
 
 interface MediaItem {
   name: string;
@@ -31,7 +32,7 @@ export default function AdminMediaPage() {
   const fetchMedia = useCallback(async () => {
     try {
       setLoading(true);
-      const res = await fetch("/api/admin/media");
+      const res = await adminFetch("/api/admin/media");
       const data = await res.json();
       if (res.ok) {
         setMediaList(data.media || []);
@@ -70,7 +71,7 @@ export default function AdminMediaPage() {
     formData.append("file", file);
 
     try {
-      const res = await fetch("/api/admin/media", {
+      const res = await adminFetch("/api/admin/media", {
         method: "POST",
         body: formData,
       });
@@ -93,7 +94,7 @@ export default function AdminMediaPage() {
   const handleDelete = async (filename: string) => {
     setIsDeleting(true);
     try {
-      const res = await fetch(`/api/admin/media?name=${encodeURIComponent(filename)}`, {
+      const res = await adminFetch(`/api/admin/media?name=${encodeURIComponent(filename)}`, {
         method: "DELETE",
       });
       const data = await res.json();
