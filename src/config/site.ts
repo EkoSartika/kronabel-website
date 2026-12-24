@@ -7,7 +7,7 @@ export const SITE_CONFIG = {
   appName: "Kronabel",
   brandName: "KRONABEL",
   brandSubtitle: "Aplikasi Bel Sekolah Otomatis",
-  siteUrl: "https://kronabel.vercel.app",
+  siteUrl: "https://kronabel.my.id",
   tagline: "Bel Otomatis, Waktu Lebih Teratur.",
   description:
     "Kelola jadwal bel sekolah secara praktis melalui aplikasi Windows yang mudah digunakan. Gratis, tanpa biaya langganan, dan bekerja 100% offline.",

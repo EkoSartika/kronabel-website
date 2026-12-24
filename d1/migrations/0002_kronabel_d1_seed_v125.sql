@@ -8,7 +8,7 @@ INSERT OR IGNORE INTO site_settings (key, value, is_public, description)
 VALUES
 (
     'general',
-    '{"brandName":"KRONABEL","brandSubtitle":"Aplikasi Bel Sekolah Otomatis","tagline":"Bel Otomatis, Waktu Lebih Teratur.","siteUrl":"https://kronabel.vercel.app","targetOS":"Windows 10 & Windows 11 (64-bit)","author":"Pengembang Kronabel"}',
+    '{"brandName":"KRONABEL","brandSubtitle":"Aplikasi Bel Sekolah Otomatis","tagline":"Bel Otomatis, Waktu Lebih Teratur.","siteUrl":"https://kronabel.my.id","targetOS":"Windows 10 & Windows 11 (64-bit)","author":"Pengembang Kronabel"}',
     1,
     'Pengaturan umum identitas website'
 ),

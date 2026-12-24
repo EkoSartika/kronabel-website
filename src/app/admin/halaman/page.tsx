@@ -113,7 +113,7 @@ export default function AdminPagesOverview() {
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
           </svg>
           <div>
-            <span className="font-semibold">Sistem Multi-Layer CMS:</span> Konten setiap halaman tersinkronisasi otomatis dengan Supabase saat database terhubung. Bila koneksi Supabase belum aktif atau sedang offline, seluruh halaman tetap berfungsi optimal menggunakan konfigurasi bawaan (graceful fallback).
+            <span className="font-semibold">Sistem Multi-Layer CMS:</span> Konten setiap halaman tersinkronisasi otomatis dengan Cloudflare D1 saat database terhubung. Bila koneksi database belum aktif atau sedang offline, seluruh halaman tetap berfungsi optimal menggunakan konfigurasi bawaan (graceful fallback).
           </div>
         </div>
 

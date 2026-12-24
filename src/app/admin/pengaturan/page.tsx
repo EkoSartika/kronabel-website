@@ -194,7 +194,7 @@ export default function AdminSettingsPage() {
           throw new Error(data.error || `Gagal menyimpan kunci ${entry.key}.`);
         }
       }
-      showToast("Pengaturan JSONB (general, donation, release) berhasil disimpan ke Supabase!");
+      showToast("Pengaturan (general, donation, release) berhasil disimpan ke Cloudflare D1!");
     } catch (err: unknown) {
       showToast(err instanceof Error ? err.message : "Terjadi kesalahan saat menyimpan pengaturan.", "error");
     } finally {

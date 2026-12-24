@@ -485,7 +485,7 @@ export default function AdminFeedbackPage() {
               <div className="text-center">
                 <h3 className="text-base font-bold text-slate-900">Hapus Masukan Ini?</h3>
                 <p className="text-xs text-slate-500 mt-1">
-                  Pesan masukan ini akan dihapus secara permanen dari database Supabase.
+                  Pesan masukan ini akan dihapus secara permanen dari database Cloudflare D1.
                 </p>
               </div>
               <div className="flex items-center gap-3 pt-2">

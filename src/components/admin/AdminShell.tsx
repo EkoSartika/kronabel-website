@@ -15,6 +15,7 @@ import {
   Menu,
   X,
   Shield,
+  Users,
 } from "lucide-react";
 import { ACCESS_LOGOUT_PATH, adminFetch } from "@/lib/auth/admin-fetch";
 
@@ -99,6 +100,9 @@ export const AdminShell: React.FC<AdminShellProps> = ({ children }) => {
       badge: unreadCount > 0 ? unreadCount : undefined,
     },
     { name: "Pengaturan", href: "/admin/pengaturan", icon: Settings },
+    ...(adminUser?.role === "superadmin"
+      ? [{ name: "Pengguna & Akses", href: "/admin/users", icon: Users }]
+      : []),
   ];
 
   return (

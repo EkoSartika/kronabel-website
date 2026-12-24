@@ -163,7 +163,7 @@ export default function AdminMediaPage() {
           <div>
             <h1 className="text-2xl font-bold text-slate-900 tracking-tight">Pustaka Media & Aset</h1>
             <p className="text-sm text-slate-500 mt-1">
-              Kelola gambar, logo, screenshot, dan aset visual KRONABEL di Supabase Storage (bucket <code className="text-emerald-700 font-mono bg-emerald-50 px-1.5 py-0.5 rounded">website-media</code>).
+              Kelola gambar, logo, screenshot, dan aset visual KRONABEL di Cloudflare R2 Storage (bucket <code className="text-emerald-700 font-mono bg-emerald-50 px-1.5 py-0.5 rounded">MEDIA_BUCKET</code>).
             </p>
           </div>
 
@@ -241,7 +241,7 @@ export default function AdminMediaPage() {
         {loading ? (
           <div className="py-20 text-center">
             <div className="inline-block w-8 h-8 border-3 border-emerald-600 border-t-transparent rounded-full animate-spin"></div>
-            <p className="mt-3 text-sm text-slate-500">Memuat berkas media dari Supabase...</p>
+            <p className="mt-3 text-sm text-slate-500">Memuat berkas media dari Cloudflare R2...</p>
           </div>
         ) : filteredMedia.length === 0 ? (
           <div className="bg-white rounded-2xl border border-slate-200 p-12 text-center">
@@ -338,7 +338,7 @@ export default function AdminMediaPage() {
               <div className="text-center">
                 <h3 className="text-base font-bold text-slate-900">Hapus Berkas Media?</h3>
                 <p className="text-xs text-slate-500 mt-1">
-                  Berkas <span className="font-mono font-semibold text-slate-700">{deleteTarget}</span> akan dihapus permanen dari Supabase Storage. Tindakan ini tidak dapat dibatalkan.
+                  Berkas <span className="font-mono font-semibold text-slate-700">{deleteTarget}</span> akan dihapus permanen dari Cloudflare R2 Storage. Tindakan ini tidak dapat dibatalkan.
                 </p>
               </div>
               <div className="flex items-center gap-3 pt-2">
