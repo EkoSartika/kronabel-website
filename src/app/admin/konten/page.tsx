@@ -13,6 +13,7 @@ import {
   BookOpen,
   Download,
   History,
+  MessageSquare,
   Heart,
   Settings,
   Sparkles,
@@ -25,10 +26,12 @@ import {
   DEFAULT_ABOUT_CONTENT,
   DEFAULT_CHANGELOG_CONTENT,
   DEFAULT_DOWNLOAD_CONTENT,
+  DEFAULT_FEEDBACK_CONTENT,
   DEFAULT_GUIDE_CONTENT,
   sanitizeAboutContent,
   sanitizeChangelogContent,
   sanitizeDownloadContent,
+  sanitizeFeedbackContent,
   sanitizeGuideContent,
   type ChangelogCmsContent,
   type GuideCmsContent,
@@ -45,7 +48,7 @@ interface SectionContent {
 
 export default function AdminContentPage() {
   const [activeTab, setActiveTab] = useState<
-    "beranda" | "tentang" | "panduan" | "unduh" | "riwayat" | "dukungan" | "footer"
+    "beranda" | "panduan" | "riwayat" | "tentang" | "unduh" | "saran" | "dukungan" | "footer"
   >("beranda");
 
   const [loading, setLoading] = useState(false);
@@ -86,6 +89,11 @@ export default function AdminContentPage() {
 
   const [changelogContent, setChangelogContent] = useState<ChangelogCmsContent>(() => DEFAULT_CHANGELOG_CONTENT);
   const [changelogStatus, setChangelogStatus] = useState<"published" | "draft">("published");
+
+  const [feedbackContent, setFeedbackContent] = useState({
+    ...DEFAULT_FEEDBACK_CONTENT,
+    status: "published" as "published" | "draft",
+  });
 
   const [supportContent, setSupportContent] = useState({
     badge: "Dukungan Pengembang",
@@ -129,6 +137,8 @@ export default function AdminContentPage() {
             } else if (item.key === "changelog.header") {
               setChangelogContent(sanitizeChangelogContent(item.content));
               setChangelogStatus(item.status);
+            } else if (item.key === "feedback.intro") {
+              setFeedbackContent({ ...sanitizeFeedbackContent(item.content), status: item.status });
             } else if (item.key === "support.intro") {
               setSupportContent((prev) => ({ ...prev, ...item.content, status: item.status }));
             } else if (item.key === "footer.general") {
@@ -190,10 +200,11 @@ export default function AdminContentPage() {
 
   const tabs = [
     { id: "beranda", label: "Beranda", icon: Home },
-    { id: "tentang", label: "Tentang", icon: Info },
     { id: "panduan", label: "Panduan", icon: BookOpen },
-    { id: "unduh", label: "Unduh", icon: Download },
     { id: "riwayat", label: "Riwayat Versi", icon: History },
+    { id: "tentang", label: "Tentang", icon: Info },
+    { id: "unduh", label: "Unduh", icon: Download },
+    { id: "saran", label: "Saran", icon: MessageSquare },
     { id: "dukungan", label: "Dukungan", icon: Heart },
     { id: "footer", label: "Footer & Merek", icon: Settings },
   ] as const;
@@ -371,7 +382,7 @@ export default function AdminContentPage() {
                   className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-mono focus:ring-2 focus:ring-emerald-700 focus:outline-none"
                 />
                 <p className="text-[11px] text-slate-500">
-                  Gunakan gambar lokal atau salin URL dari tab <strong>Pustaka Media</strong>.
+                  Gunakan path aset lokal di <code>public/images</code> (misal: <code>/images/screenshot_real_compact.png</code>).
                 </p>
               </div>
             </div>
@@ -650,6 +661,197 @@ export default function AdminContentPage() {
               )
             }
           />
+        )}
+
+        {/* ===================================================================== */}
+        {/* TAB 6: SARAN & MASUKAN                                                */}
+        {/* ===================================================================== */}
+        {activeTab === "saran" && (
+          <div className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-sm space-y-5">
+            <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-100">
+              <div>
+                <h2 className="text-lg font-bold text-slate-900">Halaman Saran &amp; Masukan (/masukan)</h2>
+                <p className="text-xs text-slate-500">
+                  Kelola judul, petunjuk pengisian, label tombol kirim, dan teks konfirmasi halaman Saran.
+                </p>
+              </div>
+              <div className="flex items-center gap-3">
+                <select
+                  aria-label="Status publikasi halaman Saran"
+                  value={feedbackContent.status}
+                  onChange={(e) =>
+                    setFeedbackContent({
+                      ...feedbackContent,
+                      status: e.target.value === "draft" ? "draft" : "published",
+                    })
+                  }
+                  className="text-xs font-bold px-3 py-1.5 rounded-lg border border-slate-200 bg-slate-50 text-slate-700"
+                >
+                  <option value="published">Published</option>
+                  <option value="draft">Draft</option>
+                </select>
+                <button
+                  type="button"
+                  onClick={() =>
+                    saveContent(
+                      "feedback.intro",
+                      "masukan",
+                      "intro",
+                      "Saran & Masukan KRONABEL",
+                      feedbackContent,
+                      feedbackContent.status
+                    )
+                  }
+                  disabled={savingKey === "feedback.intro"}
+                  className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-forest-900 hover:bg-forest-800 text-white font-bold text-xs shadow-sm transition-all"
+                >
+                  <Save className="w-3.5 h-3.5" />
+                  <span>{savingKey === "feedback.intro" ? "Menyimpan..." : "Simpan Halaman Saran"}</span>
+                </button>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="space-y-1.5">
+                <label htmlFor="saran-badge" className="text-xs font-bold text-slate-700 block">
+                  Label Lencana Atas
+                </label>
+                <input
+                  id="saran-badge"
+                  type="text"
+                  value={feedbackContent.badge}
+                  onChange={(e) => setFeedbackContent({ ...feedbackContent, badge: e.target.value })}
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-emerald-700 focus:outline-none"
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <label htmlFor="saran-title" className="text-xs font-bold text-slate-700 block">
+                  Judul Halaman
+                </label>
+                <input
+                  id="saran-title"
+                  type="text"
+                  value={feedbackContent.title}
+                  onChange={(e) => setFeedbackContent({ ...feedbackContent, title: e.target.value })}
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-emerald-700 focus:outline-none"
+                />
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <label htmlFor="saran-subtitle" className="text-xs font-bold text-slate-700 block">
+                Subjudul / Deskripsi Pembuka
+              </label>
+              <textarea
+                id="saran-subtitle"
+                rows={2}
+                value={feedbackContent.subtitle}
+                onChange={(e) => setFeedbackContent({ ...feedbackContent, subtitle: e.target.value })}
+                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-emerald-700 focus:outline-none leading-relaxed"
+              />
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="space-y-1.5">
+                <label htmlFor="saran-instruction" className="text-xs font-bold text-slate-700 block">
+                  Teks Petunjuk Pengisian
+                </label>
+                <textarea
+                  id="saran-instruction"
+                  rows={2}
+                  value={feedbackContent.instructionText}
+                  onChange={(e) =>
+                    setFeedbackContent({ ...feedbackContent, instructionText: e.target.value })
+                  }
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-emerald-700 focus:outline-none leading-relaxed"
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <label htmlFor="saran-submit-label" className="text-xs font-bold text-slate-700 block">
+                  Label Tombol Kirim
+                </label>
+                <input
+                  id="saran-submit-label"
+                  type="text"
+                  value={feedbackContent.submitButtonText}
+                  onChange={(e) =>
+                    setFeedbackContent({ ...feedbackContent, submitButtonText: e.target.value })
+                  }
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-emerald-700 focus:outline-none"
+                />
+              </div>
+            </div>
+
+            <div className="pt-2 border-t border-slate-100 space-y-4">
+              <h3 className="text-xs font-extrabold uppercase tracking-wider text-emerald-800">
+                Konfirmasi Setelah Pengiriman &amp; Privasi
+              </h3>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="space-y-1.5">
+                  <label htmlFor="saran-success-title" className="text-xs font-bold text-slate-700 block">
+                    Judul Konfirmasi Terkirim
+                  </label>
+                  <input
+                    id="saran-success-title"
+                    type="text"
+                    value={feedbackContent.successTitle}
+                    onChange={(e) =>
+                      setFeedbackContent({ ...feedbackContent, successTitle: e.target.value })
+                    }
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-emerald-700 focus:outline-none"
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <label htmlFor="saran-success-btn" className="text-xs font-bold text-slate-700 block">
+                    Label Tombol Kirim Ulang
+                  </label>
+                  <input
+                    id="saran-success-btn"
+                    type="text"
+                    value={feedbackContent.successButtonText}
+                    onChange={(e) =>
+                      setFeedbackContent({ ...feedbackContent, successButtonText: e.target.value })
+                    }
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-emerald-700 focus:outline-none"
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <label htmlFor="saran-success-message" className="text-xs font-bold text-slate-700 block">
+                  Teks Konfirmasi Setelah Pengiriman
+                </label>
+                <textarea
+                  id="saran-success-message"
+                  rows={2}
+                  value={feedbackContent.successMessage}
+                  onChange={(e) =>
+                    setFeedbackContent({ ...feedbackContent, successMessage: e.target.value })
+                  }
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-emerald-700 focus:outline-none leading-relaxed"
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <label htmlFor="saran-privacy-note" className="text-xs font-bold text-slate-700 block">
+                  Catatan Privasi Sidebar
+                </label>
+                <textarea
+                  id="saran-privacy-note"
+                  rows={2}
+                  value={feedbackContent.privacyNote}
+                  onChange={(e) =>
+                    setFeedbackContent({ ...feedbackContent, privacyNote: e.target.value })
+                  }
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-emerald-700 focus:outline-none leading-relaxed"
+                />
+              </div>
+            </div>
+          </div>
         )}
 
         {/* ===================================================================== */}

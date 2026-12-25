@@ -6,8 +6,6 @@ import { usePathname } from "next/navigation";
 import {
   LayoutDashboard,
   FileText,
-  Layers,
-  Image as ImageIcon,
   MessageSquare,
   Settings,
   LogOut,
@@ -106,8 +104,6 @@ export const AdminShell: React.FC<AdminShellProps> = ({ children }) => {
   const navItems = [
     { name: "Dashboard", href: "/admin", icon: LayoutDashboard },
     { name: "Kelola Konten", href: "/admin/konten", icon: FileText },
-    { name: "Halaman", href: "/admin/halaman", icon: Layers },
-    { name: "Pustaka Media", href: "/admin/media", icon: ImageIcon },
     {
       name: "Saran & Masukan",
       href: "/admin/masukan",

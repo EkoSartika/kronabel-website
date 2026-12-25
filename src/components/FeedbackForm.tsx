@@ -4,8 +4,21 @@ import { useState } from "react";
 import Link from "next/link";
 import { MessageSquare, Send, CheckCircle2, AlertCircle, HelpCircle, Bug, Sparkles, MessageCircle, Shield } from "lucide-react";
 import { SITE_CONFIG } from "@/config/site";
+import {
+  DEFAULT_FEEDBACK_CONTENT,
+  sanitizeFeedbackContent,
+  type FeedbackCmsContent,
+} from "@/lib/cms/structured-content";
 
-export function FeedbackForm() {
+export interface FeedbackFormProps {
+  content?: Partial<FeedbackCmsContent>;
+}
+
+export function FeedbackForm({ content }: FeedbackFormProps = {}) {
+  const cms = content ? sanitizeFeedbackContent(content) : DEFAULT_FEEDBACK_CONTENT;
+  const brandSuffix = ` ${SITE_CONFIG.brandName}`;
+  const hasBrandSuffix = cms.title.endsWith(brandSuffix);
+  const titlePrefix = hasBrandSuffix ? cms.title.slice(0, -brandSuffix.length) : cms.title;
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [category, setCategory] = useState("saran");
@@ -75,16 +88,27 @@ export function FeedbackForm() {
       <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Header */}
         <div className="text-center max-w-2xl mx-auto mb-12">
-          <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-100 text-emerald-950 text-xs font-semibold uppercase tracking-wider mb-4 border border-emerald-200">
-            <MessageSquare className="w-4 h-4 text-emerald-700" />
-            Saran &amp; Masukan
-          </div>
+          {cms.badge && (
+            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-100 text-emerald-950 text-xs font-semibold uppercase tracking-wider mb-4 border border-emerald-200">
+              <MessageSquare className="w-4 h-4 text-emerald-700" />
+              {cms.badge}
+            </div>
+          )}
           <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-slate-900 tracking-tight">
-            Saran &amp; Masukan <span className="text-emerald-800">{SITE_CONFIG.brandName}</span>
+            {hasBrandSuffix ? (
+              <>
+                {titlePrefix}{" "}
+                <span className="text-emerald-800">{SITE_CONFIG.brandName}</span>
+              </>
+            ) : (
+              cms.title
+            )}
           </h1>
-          <p className="mt-4 text-base sm:text-lg text-slate-600 leading-relaxed">
-            Kirim saran, laporan kendala, atau permintaan fitur untuk pengembangan KRONABEL.
-          </p>
+          {cms.subtitle && (
+            <p className="mt-4 text-base sm:text-lg text-slate-600 leading-relaxed">
+              {cms.subtitle}
+            </p>
+          )}
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
@@ -95,9 +119,9 @@ export function FeedbackForm() {
                 <div className="w-16 h-16 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center mx-auto border border-emerald-200 shadow-xs">
                   <CheckCircle2 className="w-9 h-9" />
                 </div>
-                <h3 className="text-2xl font-bold text-slate-900">Terima Kasih Atas Masukan Anda!</h3>
+                <h3 className="text-2xl font-bold text-slate-900">{cms.successTitle}</h3>
                 <p className="text-slate-600 text-sm max-w-md mx-auto leading-relaxed">
-                  Pesan Anda telah berhasil tersimpan dan akan segera ditinjau oleh tim pengembang untuk penyempurnaan rilis KRONABEL berikutnya.
+                  {cms.successMessage}
                 </p>
                 <div className="pt-4">
                   <button
@@ -105,7 +129,7 @@ export function FeedbackForm() {
                     onClick={() => setSuccess(false)}
                     className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-emerald-800 text-white text-sm font-semibold hover:bg-emerald-900 transition shadow-sm"
                   >
-                    Kirim Masukan Lainnya
+                    {cms.successButtonText}
                   </button>
                 </div>
               </div>
@@ -217,9 +241,11 @@ export function FeedbackForm() {
                     required
                     className="w-full px-4 py-3 text-sm rounded-xl border border-slate-200 bg-slate-50/30 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-600 transition resize-y"
                   />
-                  <p className="text-[11px] text-slate-500 mt-1">
-                    Untuk laporan bug, cantumkan spesifikasi Windows (misal Windows 10 64-bit) dan nama file audio yang digunakan jika relevan.
-                  </p>
+                  {cms.instructionText && (
+                    <p className="text-[11px] text-slate-500 mt-1">
+                      {cms.instructionText}
+                    </p>
+                  )}
                 </div>
 
                 {/* Submit */}
@@ -240,7 +266,7 @@ export function FeedbackForm() {
                     ) : (
                       <>
                         <Send className="w-4 h-4" />
-                        Kirimkan Masukan Sekarang
+                        {cms.submitButtonText}
                       </>
                     )}
                   </button>
@@ -251,20 +277,22 @@ export function FeedbackForm() {
 
           {/* Sidebar Info */}
           <div className="lg:col-span-4 space-y-6">
-            <div className="bg-white rounded-3xl p-6 border border-slate-200 shadow-sm space-y-4">
-              <div className="flex items-center gap-3">
-                <div className="p-2.5 rounded-xl bg-emerald-100 text-emerald-800">
-                  <Shield className="w-5 h-5" />
+            {cms.privacyNote && (
+              <div className="bg-white rounded-3xl p-6 border border-slate-200 shadow-sm space-y-4">
+                <div className="flex items-center gap-3">
+                  <div className="p-2.5 rounded-xl bg-emerald-100 text-emerald-800">
+                    <Shield className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <h3 className="text-sm font-bold text-slate-900">Privasi Pengguna</h3>
+                    <p className="text-xs text-slate-500">Data masukan terjaga kerahasiaannya</p>
+                  </div>
                 </div>
-                <div>
-                  <h3 className="text-sm font-bold text-slate-900">Privasi Pengguna</h3>
-                  <p className="text-xs text-slate-500">Data masukan terjaga kerahasiaannya</p>
-                </div>
+                <p className="text-xs text-slate-600 leading-relaxed">
+                  {cms.privacyNote}
+                </p>
               </div>
-              <p className="text-xs text-slate-600 leading-relaxed">
-                Nama dan email bersifat opsional dan hanya dipakai untuk menindaklanjuti masukan teknis, tanpa dibagikan kepada pihak luar.
-              </p>
-            </div>
+            )}
 
             <div className="bg-slate-50 rounded-3xl p-6 border border-slate-200 space-y-3">
               <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">

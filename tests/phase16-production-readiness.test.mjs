@@ -348,6 +348,8 @@ test("Phase 16 Tahap C - UI pengelolaan pengguna, AdminShell, dan matriks RBAC a
   );
   assert.match(shellCode, /\/admin\/users/);
   assert.match(shellCode, /adminUser\?\.role === ["']superadmin["']/);
+  assert.doesNotMatch(shellCode, /\/admin\/halaman/);
+  assert.doesNotMatch(shellCode, /\/admin\/media/);
 
   // Audit matriks RBAC
   assert.equal(hasAdminPermission("superadmin", "users:read"), true);
@@ -363,7 +365,6 @@ test("Phase 16 Tahap C - UI pengelolaan pengguna, AdminShell, dan matriks RBAC a
   for (const uiFile of [
     "src/app/admin/halaman/page.tsx",
     "src/app/admin/masukan/page.tsx",
-    "src/app/admin/media/page.tsx",
     "src/app/admin/pengaturan/page.tsx",
   ]) {
     const code = fs.readFileSync(path.join(projectRoot, uiFile), "utf8");

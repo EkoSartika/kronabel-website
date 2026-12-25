@@ -38,14 +38,17 @@ const {
   DEFAULT_ABOUT_CONTENT,
   DEFAULT_CHANGELOG_CONTENT,
   DEFAULT_DOWNLOAD_CONTENT,
+  DEFAULT_FEEDBACK_CONTENT,
   DEFAULT_GUIDE_CONTENT,
   sanitizeAboutContent,
   sanitizeChangelogContent,
   sanitizeCmsImagePath,
   sanitizeDownloadContent,
+  sanitizeFeedbackContent,
   sanitizeGuideContent,
   validateAndSanitizeCmsPayload,
 } = await import("../src/lib/cms/structured-content.ts");
+const { SITE_CONFIG } = await import("../src/config/site.ts");
 const { getPublicPageContent } = await import("../src/lib/cms/public-content.ts");
 const {
   listContentHistory,
@@ -269,7 +272,89 @@ test("CMS Structured Content - Validasi URL gambar, Riwayat Versi CRUD/reorder, 
     // Sanitizer guarantees about/default fields exist
     const aboutClean = sanitizeAboutContent({ ...DEFAULT_ABOUT_CONTENT });
     assert.equal(aboutClean.ctaDownloadText, "Halaman Unduhan");
+
+    // 3. Saran & Masukan (feedback.intro) roundtrip + fallback
+    const customFeedback = validateAndSanitizeCmsPayload("feedback.intro", {
+      ...DEFAULT_FEEDBACK_CONTENT,
+      title: "Kirim Saran KRONABEL Sekolah",
+      subtitle: "Sampaikan masukan langsung ke tim.",
+      instructionText: "Sertakan versi Windows saat melapor.",
+      submitButtonText: "Kirim Masukan Uji",
+      successTitle: "Masukan Sudah Kami Terima",
+      successMessage: "Terima kasih atas kontribusi Anda.",
+      successButtonText: "Buat Masukan Baru",
+    });
+    await saveSiteContentWithHistory(db, "editor-1", "editor", {
+      key: "feedback.intro",
+      page: "masukan",
+      section: "intro",
+      title: "Saran & Masukan KRONABEL",
+      content: customFeedback,
+      status: "published",
+    });
+    const loadedFeedback = sanitizeFeedbackContent(
+      await getPublicPageContent("feedback.intro", DEFAULT_FEEDBACK_CONTENT, { db })
+    );
+    assert.equal(loadedFeedback.title, "Kirim Saran KRONABEL Sekolah");
+    assert.equal(loadedFeedback.submitButtonText, "Kirim Masukan Uji");
+    assert.equal(loadedFeedback.successTitle, "Masukan Sudah Kami Terima");
   } finally {
     sqlite.close();
   }
+});
+
+test("Navigasi Publik, Urutan Tab CMS, Editor Saran, dan Sidebar Admin", () => {
+  // 1. Urutan menu utama website publik
+  assert.deepEqual(
+    SITE_CONFIG.navLinks.map((item) => [item.name, item.href]),
+    [
+      ["Beranda", "/"],
+      ["Panduan", "/panduan"],
+      ["Riwayat Versi", "/riwayat-versi"],
+      ["Tentang", "/tentang"],
+      ["Unduh", "/unduh"],
+      ["Saran", "/masukan"],
+    ]
+  );
+
+  // 2. Urutan 8 tab CMS menyamai menu utama lalu Dukungan & Footer
+  const kontenCode = fs.readFileSync(path.join(projectRoot, "src/app/admin/konten/page.tsx"), "utf8");
+  const tabLabels = [...kontenCode.matchAll(/label:\s*"([^"]+)"/g)].map((m) => m[1]);
+  assert.deepEqual(tabLabels.slice(0, 8), [
+    "Beranda",
+    "Panduan",
+    "Riwayat Versi",
+    "Tentang",
+    "Unduh",
+    "Saran",
+    "Dukungan",
+    "Footer & Merek",
+  ]);
+  assert.match(kontenCode, /"feedback\.intro"/);
+
+  // 3. Sidebar admin meniadakan Halaman dan Pustaka Media, Dashboard tanpa kartu Media, /admin/media dihapus
+  const adminShell = fs.readFileSync(path.join(projectRoot, "src/components/admin/AdminShell.tsx"), "utf8");
+  assert.doesNotMatch(adminShell, /\/admin\/halaman|\/admin\/media|Pustaka Media/);
+  assert.match(adminShell, /\/admin\/konten/);
+  assert.match(adminShell, /\/admin\/masukan/);
+
+  const adminHome = fs.readFileSync(path.join(projectRoot, "src/app/admin/page.tsx"), "utf8");
+  assert.doesNotMatch(adminHome, /\/admin\/media|Pustaka Media/);
+  assert.equal(fs.existsSync(path.join(projectRoot, "src/app/admin/media/page.tsx")), false);
+
+  // 4. Halaman /masukan membaca CMS + revalidatePath + validasi menolak payload Saran invalid
+  const masukanPage = fs.readFileSync(path.join(projectRoot, "src/app/masukan/page.tsx"), "utf8");
+  assert.match(masukanPage, /getPublicPageContent/);
+  assert.match(masukanPage, /"feedback\.intro"/);
+  const contentApi = fs.readFileSync(path.join(projectRoot, "src/app/api/admin/content/route.ts"), "utf8");
+  assert.match(contentApi, /revalidatePath\(["']\/masukan["']\)/);
+
+  assert.throws(
+    () => validateAndSanitizeCmsPayload("feedback.intro", { title: "   ", submitButtonText: "Kirim" }),
+    /INVALID_INPUT/
+  );
+  assert.throws(
+    () => validateAndSanitizeCmsPayload("feedback.intro", { title: "Saran", submitButtonText: "   " }),
+    /INVALID_INPUT/
+  );
 });

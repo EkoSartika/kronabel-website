@@ -82,6 +82,7 @@ export async function POST(request: NextRequest) {
       revalidatePath("/unduh");
       revalidatePath("/riwayat-versi");
       revalidatePath("/panduan");
+      revalidatePath("/masukan");
     } catch {
       // Abaikan jika dipanggil di luar konteks request cache
     }

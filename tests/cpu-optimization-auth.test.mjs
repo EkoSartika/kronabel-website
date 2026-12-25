@@ -70,6 +70,7 @@ test("Opt-2B: Halaman publik CMS memakai Dynamic SSR (force-dynamic), tidak diko
     "src/app/unduh/page.tsx",
     "src/app/panduan/page.tsx",
     "src/app/riwayat-versi/page.tsx",
+    "src/app/masukan/page.tsx",
   ]) {
     const code = readRepoFile(pagePath);
     assert.match(
@@ -89,7 +90,7 @@ test("Opt-2B: Halaman publik CMS memakai Dynamic SSR (force-dynamic), tidak diko
   if (fs.existsSync(prerenderManifestPath)) {
     const manifest = JSON.parse(fs.readFileSync(prerenderManifestPath, "utf8"));
     const prerenderedRoutes = Object.keys(manifest.routes || {});
-    for (const dynamicRoute of ["/", "/dukungan", "/tentang", "/unduh", "/panduan", "/riwayat-versi"]) {
+    for (const dynamicRoute of ["/", "/dukungan", "/tentang", "/unduh", "/panduan", "/riwayat-versi", "/masukan"]) {
       assert.equal(
         prerenderedRoutes.includes(dynamicRoute),
         false,
@@ -118,7 +119,6 @@ test("Phase 18: Static Assets Cache hanya melayani halaman statis non-CMS, CMS &
 
   for (const staticRouteFile of [
     "src/app/privasi/page.tsx",
-    "src/app/masukan/page.tsx",
     "src/app/robots.ts",
     "src/app/sitemap.ts",
   ]) {
@@ -137,7 +137,7 @@ test("Phase 18: Static Assets Cache hanya melayani halaman statis non-CMS, CMS &
     for (const key of Object.keys(routes)) {
       assert.equal(key.startsWith("/admin"), false, `Rute admin ${key} tidak boleh masuk prerender-manifest`);
     }
-    for (const staticRoute of ["/privasi", "/masukan", "/robots.txt", "/sitemap.xml"]) {
+    for (const staticRoute of ["/privasi", "/robots.txt", "/sitemap.xml"]) {
       assert.ok(Object.hasOwn(routes, staticRoute), `${staticRoute} harus masuk prerender-manifest`);
       assert.equal(routes[staticRoute].initialRevalidateSeconds, false, `${staticRoute} harus SSG murni`);
     }

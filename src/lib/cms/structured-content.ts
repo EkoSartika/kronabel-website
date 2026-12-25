@@ -27,6 +27,18 @@ export interface AboutCmsContent {
   ctaGuideText: string;
 }
 
+export interface FeedbackCmsContent {
+  badge: string;
+  title: string;
+  subtitle: string;
+  instructionText: string;
+  submitButtonText: string;
+  successTitle: string;
+  successMessage: string;
+  successButtonText: string;
+  privacyNote: string;
+}
+
 export type ChangelogBadgeTone = "latest" | "stable" | "feature" | "foundation";
 
 export interface ChangelogChangeGroup {
@@ -192,6 +204,21 @@ export const DEFAULT_ABOUT_CONTENT: AboutCmsContent = {
   ctaTitle: "Unduh dan Pasang KRONABEL",
   ctaDownloadText: "Halaman Unduhan",
   ctaGuideText: "Pelajari Panduan",
+};
+
+export const DEFAULT_FEEDBACK_CONTENT: FeedbackCmsContent = {
+  badge: "Saran & Masukan",
+  title: `Saran & Masukan ${SITE_CONFIG.brandName}`,
+  subtitle: "Kirim saran, laporan kendala, atau permintaan fitur untuk pengembangan KRONABEL.",
+  instructionText:
+    "Untuk laporan bug, cantumkan spesifikasi Windows (misal Windows 10 64-bit) dan nama file audio yang digunakan jika relevan.",
+  submitButtonText: "Kirimkan Masukan Sekarang",
+  successTitle: "Terima Kasih Atas Masukan Anda!",
+  successMessage:
+    "Pesan Anda telah berhasil tersimpan dan akan segera ditinjau oleh tim pengembang untuk penyempurnaan rilis KRONABEL berikutnya.",
+  successButtonText: "Kirim Masukan Lainnya",
+  privacyNote:
+    "Nama dan email bersifat opsional dan hanya dipakai untuk menindaklanjuti masukan teknis, tanpa dibagikan kepada pihak luar.",
 };
 
 export const DEFAULT_CHANGELOG_CONTENT: ChangelogCmsContent = {
@@ -622,6 +649,27 @@ export function sanitizeAboutContent(raw: unknown): AboutCmsContent {
   };
 }
 
+export function sanitizeFeedbackContent(raw: unknown): FeedbackCmsContent {
+  const rec = raw && typeof raw === "object" && !Array.isArray(raw) ? (raw as Record<string, unknown>) : {};
+  const fallback = DEFAULT_FEEDBACK_CONTENT;
+  const pickNonEmpty = (val: unknown, maxLen: number, def: string) => {
+    const cleaned = cleanText(val, maxLen);
+    return cleaned || def;
+  };
+  return {
+    badge: typeof rec.badge === "string" ? cleanText(rec.badge, 60) : fallback.badge,
+    title: pickNonEmpty(rec.title, 160, fallback.title),
+    subtitle: typeof rec.subtitle === "string" ? cleanText(rec.subtitle, 400) : fallback.subtitle,
+    instructionText:
+      typeof rec.instructionText === "string" ? cleanText(rec.instructionText, 400) : fallback.instructionText,
+    submitButtonText: pickNonEmpty(rec.submitButtonText, 80, fallback.submitButtonText),
+    successTitle: pickNonEmpty(rec.successTitle, 160, fallback.successTitle),
+    successMessage: pickNonEmpty(rec.successMessage, 600, fallback.successMessage),
+    successButtonText: pickNonEmpty(rec.successButtonText, 80, fallback.successButtonText),
+    privacyNote: typeof rec.privacyNote === "string" ? cleanText(rec.privacyNote, 400) : fallback.privacyNote,
+  };
+}
+
 export function sanitizeChangelogContent(raw: unknown): ChangelogCmsContent {
   const rec = raw && typeof raw === "object" && !Array.isArray(raw) ? (raw as Record<string, unknown>) : {};
   const fallback = DEFAULT_CHANGELOG_CONTENT;
@@ -820,6 +868,16 @@ export function validateAndSanitizeCmsPayload(
 
   if (key === "about.intro") {
     return sanitizeAboutContent(content) as unknown as Record<string, unknown>;
+  }
+
+  if (key === "feedback.intro") {
+    if (!cleanText(content.title, 160)) {
+      throw new Error("INVALID_INPUT: Judul halaman Saran wajib diisi.");
+    }
+    if (!cleanText(content.submitButtonText, 80)) {
+      throw new Error("INVALID_INPUT: Label tombol kirim pada halaman Saran wajib diisi.");
+    }
+    return sanitizeFeedbackContent(content) as unknown as Record<string, unknown>;
   }
 
   if (key === "changelog.header") {

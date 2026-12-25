@@ -49,6 +49,7 @@ export const SITE_CONFIG = {
     { name: "Riwayat Versi", href: "/riwayat-versi" },
     { name: "Tentang", href: "/tentang" },
     { name: "Unduh", href: "/unduh" },
+    { name: "Saran", href: "/masukan" },
   ],
 
   // Navigasi Footer

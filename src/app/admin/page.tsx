@@ -5,7 +5,6 @@ import {
   MessageSquare,
   FileText,
   Layers,
-  Image as ImageIcon,
   Settings,
   ArrowRight,
   AlertCircle,
@@ -118,13 +117,6 @@ export default async function AdminDashboardPage() {
       icon: FileText,
       href: "/admin/konten",
       badge: "CMS Utama",
-    },
-    {
-      title: "Pustaka Media & Gambar",
-      description: "Kelola tangkapan layar antarmuka, logo, dan ikon pada Cloudflare R2 Storage.",
-      icon: ImageIcon,
-      href: "/admin/media",
-      badge: "Storage",
     },
     {
       title: "Tinjau Saran & Masukan",

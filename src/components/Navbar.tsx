@@ -27,12 +27,12 @@ export const Navbar: React.FC = () => {
         <BrandLogo className="min-w-0" />
 
         {/* Desktop Navigation Links */}
-        <nav className="hidden items-center gap-1 md:flex">
+        <nav className="hidden items-center gap-1 lg:flex">
           {SITE_CONFIG.navLinks.map((link) => (
             <Link
               key={link.href}
               href={link.href}
-              className={`rounded-lg px-3.5 py-2 text-sm font-semibold transition-colors ${
+              className={`whitespace-nowrap rounded-lg px-3 py-2 text-sm font-semibold transition-colors ${
                 isActive(link.href)
                   ? "bg-forest-900/10 text-forest-900 font-bold"
                   : "text-slate-700 hover:bg-forest-900/5 hover:text-forest-900"
@@ -44,10 +44,10 @@ export const Navbar: React.FC = () => {
         </nav>
 
         {/* Right CTA Actions */}
-        <div className="hidden items-center gap-3 md:flex">
+        <div className="hidden items-center gap-3 lg:flex">
           <Link
             href="/dukungan"
-            className="inline-flex items-center gap-1.5 rounded-lg border border-gold-600/40 bg-gold-100/70 px-3.5 py-2 text-xs font-bold text-gold-900 transition-all hover:bg-gold-200 hover:shadow-sm"
+            className="inline-flex whitespace-nowrap items-center gap-1.5 rounded-lg border border-gold-600/40 bg-gold-100/70 px-3.5 py-2 text-xs font-bold text-gold-900 transition-all hover:bg-gold-200 hover:shadow-sm"
           >
             <Heart className="h-3.5 w-3.5 fill-gold-600 text-gold-600" />
             <span>Dukung Pengembang</span>
@@ -55,7 +55,7 @@ export const Navbar: React.FC = () => {
 
           <Link
             href="/unduh"
-            className="inline-flex items-center gap-2 rounded-lg bg-forest-900 px-4 py-2 text-xs font-bold text-white shadow-sm transition-all hover:bg-forest-800 hover:shadow-md"
+            className="inline-flex whitespace-nowrap items-center gap-2 rounded-lg bg-forest-900 px-4 py-2 text-xs font-bold text-white shadow-sm transition-all hover:bg-forest-800 hover:shadow-md"
           >
             <Download className="h-3.5 w-3.5" />
             <span>Unduh v{SITE_CONFIG.release.latestVersion}</span>
@@ -63,7 +63,7 @@ export const Navbar: React.FC = () => {
         </div>
 
         {/* Mobile Hamburger Button */}
-        <div className="flex shrink-0 md:hidden">
+        <div className="flex shrink-0 lg:hidden">
           <button
             type="button"
             onClick={() => setIsOpen(!isOpen)}
@@ -81,7 +81,7 @@ export const Navbar: React.FC = () => {
       {isOpen && (
         <div
           id="mobile-nav-drawer"
-          className="border-b border-forest-900/10 bg-ivory-50 px-4 pb-5 pt-2 shadow-lg md:hidden"
+          className="border-b border-forest-900/10 bg-ivory-50 px-4 pb-5 pt-2 shadow-lg lg:hidden"
         >
           <nav className="flex flex-col gap-1.5">
             {SITE_CONFIG.navLinks.map((link) => (

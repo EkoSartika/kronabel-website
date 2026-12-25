@@ -756,16 +756,19 @@ test("Phase 16D.3 Cutover Without R2 & Admin UI - Hero SSR fallback & /admin/med
     "/images/screenshot_real_compact.png"
   );
 
-  // 5) Kontrak halaman beranda & UI /admin/media
+  // 5) Kontrak halaman beranda, pembersihan UI /admin/media, & keberlangsungan aset lokal
   const homePageCode = fs.readFileSync(path.join(projectRoot, "src/app/page.tsx"), "utf8");
   assert.match(homePageCode, /resolveSafeHeroPreviewImage/);
-
-  const mediaUiCode = fs.readFileSync(path.join(projectRoot, "src/app/admin/media/page.tsx"), "utf8");
-  assert.doesNotMatch(mediaUiCode, /website-media/);
-  assert.match(mediaUiCode, /Cloudflare R2/);
-  assert.match(mediaUiCode, /\/api\/auth\/me/);
-  assert.match(mediaUiCode, /canDeleteMedia/);
-  assert.match(mediaUiCode, /STORAGE_UNAVAILABLE/);
+  assert.equal(
+    fs.existsSync(path.join(projectRoot, "src/app/admin/media/page.tsx")),
+    false,
+    "Halaman /admin/media harus dihapus setelah Pustaka Media dinonaktifkan"
+  );
+  assert.equal(
+    fs.existsSync(path.join(projectRoot, "public/images/screenshot_real_compact.png")),
+    true,
+    "Aset gambar lokal di public/images wajib tetap tersedia"
+  );
 });
 
 function buildExactMultipartPayload(pngBytes, targetTotalBytes, boundary = "----KronabelBoundary16D31") {

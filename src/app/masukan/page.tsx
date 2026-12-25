@@ -1,6 +1,14 @@
 import type { Metadata } from "next";
 import { FeedbackForm } from "@/components/FeedbackForm";
 import { SITE_CONFIG } from "@/config/site";
+import { getPublicPageContent } from "@/lib/cms/public-content";
+import {
+  DEFAULT_FEEDBACK_CONTENT,
+  sanitizeFeedbackContent,
+  type FeedbackCmsContent,
+} from "@/lib/cms/structured-content";
+
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: `Kirim Saran & Masukan - ${SITE_CONFIG.brandName} Bel Sekolah Otomatis`,
@@ -29,6 +37,11 @@ export const metadata: Metadata = {
   },
 };
 
-export default function MasukanPage() {
-  return <FeedbackForm />;
+export default async function MasukanPage() {
+  const rawContent = await getPublicPageContent<FeedbackCmsContent>(
+    "feedback.intro",
+    DEFAULT_FEEDBACK_CONTENT
+  );
+  const content = sanitizeFeedbackContent(rawContent);
+  return <FeedbackForm content={content} />;
 }
