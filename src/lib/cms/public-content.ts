@@ -98,7 +98,7 @@ function mergeWithFallback<T>(defaultValue: T, loadedValue: T): T {
   if (isPlainRecord(defaultValue) && isPlainRecord(loadedValue)) {
     const merged: Record<string, unknown> = { ...defaultValue };
     for (const [k, v] of Object.entries(loadedValue)) {
-      if (v !== undefined) {
+      if (v !== undefined && v !== null) {
         merged[k] = v;
       }
     }

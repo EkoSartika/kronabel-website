@@ -19,6 +19,20 @@ import {
 } from "lucide-react";
 import { SITE_CONFIG } from "@/config/site";
 import { adminFetch } from "@/lib/auth/admin-fetch";
+import { ChangelogCmsEditor } from "@/components/admin/ChangelogCmsEditor";
+import { GuideCmsEditor } from "@/components/admin/GuideCmsEditor";
+import {
+  DEFAULT_ABOUT_CONTENT,
+  DEFAULT_CHANGELOG_CONTENT,
+  DEFAULT_DOWNLOAD_CONTENT,
+  DEFAULT_GUIDE_CONTENT,
+  sanitizeAboutContent,
+  sanitizeChangelogContent,
+  sanitizeDownloadContent,
+  sanitizeGuideContent,
+  type ChangelogCmsContent,
+  type GuideCmsContent,
+} from "@/lib/cms/structured-content";
 
 interface SectionContent {
   key: string;
@@ -58,44 +72,28 @@ export default function AdminContentPage() {
   });
 
   const [aboutIntro, setAboutIntro] = useState({
-    title: "Mengenal KRONABEL",
-    subtitle: "Inisiatif perangkat lunak bel sekolah otomatis yang handal, elegan, dan didedikasikan sepenuhnya untuk pendidikan di Indonesia.",
-    purposeTitle: "Latar Belakang & Tujuan",
-    purposeSubtitle: "Menghadirkan ketertiban waktu belajar tanpa biaya tinggi",
-    paragraph1: "Ketepatan pergantian jam pelajaran merupakan salah satu fondasi disiplin di lingkungan sekolah. Namun, banyak sekolah masih bergantung pada pemukulan bel manual oleh petugas piket yang rentan terlambat, atau terbebani oleh perangkat bel digital impor berbiaya jutaan rupiah yang sulit diatur jadwalnya.",
-    paragraph2: "KRONABEL hadir sebagai solusi perangkat lunak Windows yang dapat dipasang langsung pada komputer ruang guru atau ruang piket. Dengan menghubungkan output audio komputer ke amplifier pengeras suara sekolah, seluruh jadwal bel berbunyi secara presisi, teratur, dan otomatis setiap hari.",
+    ...DEFAULT_ABOUT_CONTENT,
     status: "published" as "published" | "draft",
   });
 
-  const [guideContent, setGuideContent] = useState({
-    title: "Panduan Penggunaan Lengkap - KRONABEL",
-    subtitle: "Dokumentasi dan petunjuk praktis penggunaan aplikasi Bel Sekolah Otomatis. Panduan instalasi, konfigurasi jadwal, multi-profil, pustaka audio, dan pemecahan masalah.",
-    status: "published" as "published" | "draft",
-  });
+  const [guideContent, setGuideContent] = useState<GuideCmsContent>(() => DEFAULT_GUIDE_CONTENT);
+  const [guideStatus, setGuideStatus] = useState<"published" | "draft">("published");
 
   const [downloadContent, setDownloadContent] = useState({
-    title: `Unduh KRONABEL v${SITE_CONFIG.release.latestVersion}`,
-    subtitle: "Gratis tanpa batasan durasi, tanpa iklan terselubung, dan berjalan langsung secara lokal (offline) di komputer Windows sekolah Anda.",
-    installerDownloadUrl: SITE_CONFIG.release.installer.downloadUrl,
-    installerSize: SITE_CONFIG.release.installer.size,
+    ...DEFAULT_DOWNLOAD_CONTENT,
     status: "published" as "published" | "draft",
   });
 
-  const [changelogContent, setChangelogContent] = useState({
-    title: `Riwayat Versi ${SITE_CONFIG.brandName}`,
-    subtitle: "Transparansi setiap pembaruan kode, fitur baru, dan perbaikan kestabilan aplikasi Bel Sekolah Otomatis.",
-    latestVersion: SITE_CONFIG.release.latestVersion,
-    latestDate: SITE_CONFIG.release.releaseDate,
-    status: "published" as "published" | "draft",
-  });
+  const [changelogContent, setChangelogContent] = useState<ChangelogCmsContent>(() => DEFAULT_CHANGELOG_CONTENT);
+  const [changelogStatus, setChangelogStatus] = useState<"published" | "draft">("published");
 
   const [supportContent, setSupportContent] = useState({
     badge: "Dukungan Pengembang",
     title: `Dukung Pengembangan ${SITE_CONFIG.brandName}`,
-    subtitle: "KRONABEL didedikasikan 100% gratis untuk seluruh satuan pendidikan di Indonesia tanpa batasan waktu dan tanpa biaya tersembunyi.",
+    subtitle: "KRONABEL gratis untuk sekolah di Indonesia tanpa batas waktu dan biaya lisensi.",
     saweriaUrl: SITE_CONFIG.donation.url,
     buttonText: "Dukung KRONABEL",
-    disclaimer: "Dukungan ini bersifat sukarela untuk mendukung keberlanjutan pengembangan. Aplikasi KRONABEL tetap 100% gratis digunakan untuk seluruh sekolah di Indonesia.",
+    disclaimer: "Dukungan bersifat sukarela. Aplikasi KRONABEL tetap gratis untuk seluruh pengguna.",
     status: "published" as "published" | "draft",
   });
 
@@ -122,13 +120,15 @@ export default function AdminContentPage() {
             } else if (item.key === "home.cta_bottom") {
               setHomeCta((prev) => ({ ...prev, ...item.content, status: item.status }));
             } else if (item.key === "about.intro") {
-              setAboutIntro((prev) => ({ ...prev, ...item.content, status: item.status }));
+              setAboutIntro({ ...sanitizeAboutContent(item.content), status: item.status });
             } else if (item.key === "guide.header") {
-              setGuideContent((prev) => ({ ...prev, ...item.content, status: item.status }));
+              setGuideContent(sanitizeGuideContent(item.content));
+              setGuideStatus(item.status);
             } else if (item.key === "download.header") {
-              setDownloadContent((prev) => ({ ...prev, ...item.content, status: item.status }));
+              setDownloadContent({ ...sanitizeDownloadContent(item.content), status: item.status });
             } else if (item.key === "changelog.header") {
-              setChangelogContent((prev) => ({ ...prev, ...item.content, status: item.status }));
+              setChangelogContent(sanitizeChangelogContent(item.content));
+              setChangelogStatus(item.status);
             } else if (item.key === "support.intro") {
               setSupportContent((prev) => ({ ...prev, ...item.content, status: item.status }));
             } else if (item.key === "footer.general") {
@@ -501,51 +501,23 @@ export default function AdminContentPage() {
         {/* TAB 3: PANDUAN                                                        */}
         {/* ===================================================================== */}
         {activeTab === "panduan" && (
-          <div className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-sm space-y-5">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-              <div>
-                <h2 className="text-lg font-bold text-slate-900">Header Panduan & Dokumentasi</h2>
-                <p className="text-xs text-slate-500">Judul dan pengantar panduan operasional</p>
-              </div>
-              <button
-                onClick={() =>
-                  saveContent(
-                    "guide.header",
-                    "panduan",
-                    "header",
-                    "Header Panduan",
-                    guideContent,
-                    guideContent.status
-                  )
-                }
-                disabled={savingKey === "guide.header"}
-                className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-forest-900 hover:bg-forest-800 text-white font-bold text-xs shadow-sm transition-all"
-              >
-                <Save className="w-3.5 h-3.5" />
-                <span>{savingKey === "guide.header" ? "Menyimpan..." : "Simpan Panduan"}</span>
-              </button>
-            </div>
-
-            <div className="space-y-1.5">
-              <label className="text-xs font-bold text-slate-700 block">Judul Halaman Panduan</label>
-              <input
-                type="text"
-                value={guideContent.title}
-                onChange={(e) => setGuideContent({ ...guideContent, title: e.target.value })}
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-emerald-700 focus:outline-none"
-              />
-            </div>
-
-            <div className="space-y-1.5">
-              <label className="text-xs font-bold text-slate-700 block">Deskripsi Pengantar</label>
-              <textarea
-                rows={3}
-                value={guideContent.subtitle}
-                onChange={(e) => setGuideContent({ ...guideContent, subtitle: e.target.value })}
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-emerald-700 focus:outline-none leading-relaxed"
-              />
-            </div>
-          </div>
+          <GuideCmsEditor
+            value={guideContent}
+            status={guideStatus}
+            saving={savingKey === "guide.header"}
+            onChange={setGuideContent}
+            onStatusChange={setGuideStatus}
+            onSave={() =>
+              saveContent(
+                "guide.header",
+                "panduan",
+                "header",
+                "Panduan Penggunaan KRONABEL",
+                guideContent as unknown as Record<string, unknown>,
+                guideStatus
+              )
+            }
+          />
         )}
 
         {/* ===================================================================== */}
@@ -599,6 +571,30 @@ export default function AdminContentPage() {
               </div>
             </div>
 
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="space-y-1.5">
+                <label className="text-xs font-bold text-slate-700 block">Judul CTA Panduan</label>
+                <input
+                  type="text"
+                  value={downloadContent.ctaGuideTitle}
+                  onChange={(e) => setDownloadContent({ ...downloadContent, ctaGuideTitle: e.target.value })}
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-emerald-700 focus:outline-none"
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="text-xs font-bold text-slate-700 block">Teks Tombol CTA Panduan</label>
+                <input
+                  type="text"
+                  value={downloadContent.ctaGuideButtonText}
+                  onChange={(e) =>
+                    setDownloadContent({ ...downloadContent, ctaGuideButtonText: e.target.value })
+                  }
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-emerald-700 focus:outline-none"
+                />
+              </div>
+            </div>
+
             <div className="space-y-4 pt-2">
               <h3 className="text-xs font-extrabold uppercase tracking-wider text-emerald-800">
                 Tautan Berkas Rilis Resmi (GitHub Releases)
@@ -637,69 +633,23 @@ export default function AdminContentPage() {
         {/* TAB 5: RIWAYAT VERSI                                                  */}
         {/* ===================================================================== */}
         {activeTab === "riwayat" && (
-          <div className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-sm space-y-5">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-              <div>
-                <h2 className="text-lg font-bold text-slate-900">Riwayat Versi & Catatan Rilis</h2>
-                <p className="text-xs text-slate-500">Informasi rilis stabil dan changelog</p>
-              </div>
-              <button
-                onClick={() =>
-                  saveContent(
-                    "changelog.header",
-                    "riwayat-versi",
-                    "header",
-                    "Header Riwayat Versi",
-                    changelogContent,
-                    changelogContent.status
-                  )
-                }
-                disabled={savingKey === "changelog.header"}
-                className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-forest-900 hover:bg-forest-800 text-white font-bold text-xs shadow-sm transition-all"
-              >
-                <Save className="w-3.5 h-3.5" />
-                <span>{savingKey === "changelog.header" ? "Menyimpan..." : "Simpan Riwayat"}</span>
-              </button>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="space-y-1.5">
-                <label className="text-xs font-bold text-slate-700 block">Nomor Versi Terbaru</label>
-                <input
-                  type="text"
-                  value={changelogContent.latestVersion}
-                  onChange={(e) =>
-                    setChangelogContent({ ...changelogContent, latestVersion: e.target.value })
-                  }
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-mono focus:ring-2 focus:ring-emerald-700 focus:outline-none"
-                />
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="text-xs font-bold text-slate-700 block">Tanggal Rilis</label>
-                <input
-                  type="text"
-                  value={changelogContent.latestDate}
-                  onChange={(e) =>
-                    setChangelogContent({ ...changelogContent, latestDate: e.target.value })
-                  }
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-emerald-700 focus:outline-none"
-                />
-              </div>
-            </div>
-
-            <div className="space-y-1.5">
-              <label className="text-xs font-bold text-slate-700 block">Judul Halaman Changelog</label>
-              <input
-                type="text"
-                value={changelogContent.title}
-                onChange={(e) =>
-                  setChangelogContent({ ...changelogContent, title: e.target.value })
-                }
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-emerald-700 focus:outline-none"
-              />
-            </div>
-          </div>
+          <ChangelogCmsEditor
+            value={changelogContent}
+            status={changelogStatus}
+            saving={savingKey === "changelog.header"}
+            onChange={setChangelogContent}
+            onStatusChange={setChangelogStatus}
+            onSave={() =>
+              saveContent(
+                "changelog.header",
+                "riwayat-versi",
+                "header",
+                "Riwayat Versi KRONABEL",
+                changelogContent as unknown as Record<string, unknown>,
+                changelogStatus
+              )
+            }
+          />
         )}
 
         {/* ===================================================================== */}

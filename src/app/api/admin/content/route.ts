@@ -5,6 +5,7 @@ import {
   listSiteContentsForAdmin,
   saveSiteContentWithHistory,
 } from "@/lib/db/repositories/content";
+import { validateAndSanitizeCmsPayload } from "@/lib/cms/structured-content";
 
 export async function GET(request: NextRequest) {
   try {
@@ -61,17 +62,26 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    const sanitizedContent = validateAndSanitizeCmsPayload(
+      key.trim(),
+      content as Record<string, unknown>
+    );
+
     const saved = await saveSiteContentWithHistory(auth.db, auth.user.id, auth.user.role, {
       key,
       page,
       section,
       title: typeof title === "string" ? title : null,
-      content: content as Record<string, unknown>,
+      content: sanitizedContent,
       status: status === "draft" ? "draft" : "published",
     });
 
     try {
       revalidatePath("/", "layout");
+      revalidatePath("/tentang");
+      revalidatePath("/unduh");
+      revalidatePath("/riwayat-versi");
+      revalidatePath("/panduan");
     } catch {
       // Abaikan jika dipanggil di luar konteks request cache
     }

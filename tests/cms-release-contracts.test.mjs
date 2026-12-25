@@ -138,17 +138,22 @@ test('Phase 3B Sync - Website synchronized to KRONABEL v1.2.5 official Installer
   );
 
   const downloadPage = readRepoFile('src/app/unduh/page.tsx');
+  const structuredCms = readRepoFile('src/lib/cms/structured-content.ts');
   assert.ok(!downloadPage.includes('release.portable'), 'unduh/page.tsx must not render v1.2.5 Portable card');
-  assert.match(downloadPage, /Windows Setup Installer/);
+  assert.match(structuredCms, /installerTitle:\s*"Windows Setup Installer"/);
+  assert.match(downloadPage, /DEFAULT_DOWNLOAD_CONTENT/);
 
   const changelogPage = readRepoFile('src/app/riwayat-versi/page.tsx');
-  assert.match(changelogPage, /version:\s*"1\.2\.5"/);
-  assert.match(changelogPage, /115776e7f45b9fb9dff54117bd5db622e07590cefdd4c15aa806ece8f4c58122/);
+  assert.match(changelogPage, /DEFAULT_CHANGELOG_CONTENT/);
+  assert.match(structuredCms, /version:\s*"1\.2\.5"/);
+  assert.match(structuredCms, /115776e7f45b9fb9dff54117bd5db622e07590cefdd4c15aa806ece8f4c58122/);
 
   const guidePage = readRepoFile('src/app/panduan/page.tsx');
-  assert.match(guidePage, /KRONABEL_Setup_v1\.2\.5\.exe/);
-  assert.ok(!guidePage.includes('KRONABEL_Setup_v1.2.4.exe'));
-  assert.ok(!guidePage.includes('KRONABEL_Portable_v1.2.4.zip'));
+  assert.match(guidePage, /DEFAULT_GUIDE_CONTENT/);
+  const guideDefaultsBlock = structuredCms.slice(structuredCms.indexOf('export const DEFAULT_GUIDE_CONTENT'));
+  assert.match(guideDefaultsBlock, /KRONABEL_Setup_v1\.2\.5\.exe/);
+  assert.ok(!guideDefaultsBlock.includes('KRONABEL_Setup_v1.2.4.exe'));
+  assert.ok(!guideDefaultsBlock.includes('KRONABEL_Portable_v1.2.4.zip'));
 
   const jsonLd = readRepoFile('src/components/JsonLd.tsx');
   assert.match(jsonLd, /"datePublished":\s*"2026-12-23"/);
