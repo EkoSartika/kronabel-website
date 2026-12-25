@@ -75,6 +75,21 @@ export const AdminShell: React.FC<AdminShellProps> = ({ children }) => {
     };
   }, [isAuthPage, pathname]);
 
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setMobileMenuOpen(false);
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [mobileMenuOpen]);
+
   const handleLogout = async () => {
     setIsLoggingOut(true);
     try {
@@ -108,7 +123,7 @@ export const AdminShell: React.FC<AdminShellProps> = ({ children }) => {
   return (
     <div className="min-h-screen overflow-x-hidden bg-slate-50 flex flex-col lg:flex-row">
       {/* Mobile Top Header */}
-      <header className="lg:hidden flex items-center justify-between bg-forest-950 text-white px-4 py-3 border-b border-forest-900 sticky top-0 z-40">
+      <header className="lg:hidden flex items-center justify-between bg-forest-950 text-white px-4 py-3 border-b border-forest-900 sticky top-0 z-[45]">
         <div className="flex items-center gap-2.5 min-w-0">
           <div className="w-8 h-8 rounded-lg bg-gold-500/20 text-gold-400 flex items-center justify-center font-black text-sm border border-gold-500/40 shrink-0">
             K
@@ -124,6 +139,7 @@ export const AdminShell: React.FC<AdminShellProps> = ({ children }) => {
           className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg bg-forest-900 text-slate-200 hover:text-white shrink-0"
           aria-label="Toggle Menu"
           aria-expanded={mobileMenuOpen}
+          aria-controls="admin-mobile-sidebar"
         >
           {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
         </button>
@@ -139,6 +155,7 @@ export const AdminShell: React.FC<AdminShellProps> = ({ children }) => {
 
       {/* Sidebar Desktop & Mobile Drawer */}
       <aside
+        id="admin-mobile-sidebar"
         className={`fixed lg:static inset-y-0 left-0 z-50 w-64 max-w-[85vw] bg-forest-950 text-slate-300 flex flex-col justify-between transition-transform duration-200 ease-in-out border-r border-forest-900 ${
           mobileMenuOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"
         }`}

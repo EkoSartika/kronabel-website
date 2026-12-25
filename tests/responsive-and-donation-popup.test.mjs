@@ -147,4 +147,7 @@ test("Responsive Web & Admin UI - Kontrak viewport mobile 360px+, touch target >
   assert.ok(supportTsx.includes("p-5 sm:p-10 lg:p-12"));
   assert.ok(adminShellTsx.includes("overflow-x-hidden"));
   assert.ok(adminShellTsx.includes("max-w-[85vw]"));
+  assert.ok(adminShellTsx.includes("z-[45]"));
+  assert.ok(adminShellTsx.includes('aria-controls="admin-mobile-sidebar"'));
+  assert.ok(adminShellTsx.includes('event.key === "Escape"'));
 });
