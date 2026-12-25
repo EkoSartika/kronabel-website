@@ -20,8 +20,6 @@ import {
   History,
   Archive,
   ChevronDown,
-  CheckCircle2,
-  ArrowRight,
   Laptop,
   Sparkles,
   BellRing,
@@ -70,15 +68,6 @@ export default async function HomePage() {
   });
 
   const safePreviewImage = await resolveSafeHeroPreviewImage(heroContent.previewImage);
-
-  const ctaContent = await getPublicPageContent("home.cta_bottom", {
-    title: `Mulai Gunakan ${SITE_CONFIG.brandName} Hari Ini`,
-    description: "Tingkatkan ketepatan jam pelajaran di sekolah Anda dengan aplikasi bel otomatis yang handal, elegan, dan mudah dikelola.",
-    primaryButtonText: "Buka Halaman Unduh",
-    primaryButtonHref: "/unduh",
-    secondaryButtonText: "Pelajari Panduan",
-    secondaryButtonHref: "/panduan",
-  });
 
   const faqs = [
     {
@@ -158,26 +147,6 @@ export default async function HomePage() {
                   <span>{heroContent.ctaSupportText || "Dukung Pengembang"}</span>
                 </Link>
               </div>
-
-              {/* Key Trust Signals */}
-              <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2.5 pt-3 text-xs font-semibold text-slate-600 sm:gap-6 sm:pt-4 lg:justify-start">
-                <div className="flex items-center gap-1.5">
-                  <CheckCircle2 className="h-4 w-4 text-forest-600" />
-                  <span>100% Gratis & Mandiri</span>
-                </div>
-                <div className="flex items-center gap-1.5">
-                  <CheckCircle2 className="h-4 w-4 text-forest-600" />
-                  <span>Speaker Internal & Eksternal 3,5 mm</span>
-                </div>
-                <div className="flex items-center gap-1.5">
-                  <CheckCircle2 className="h-4 w-4 text-forest-600" />
-                  <span>Bekerja 100% Offline</span>
-                </div>
-                <div className="flex items-center gap-1.5">
-                  <CheckCircle2 className="h-4 w-4 text-forest-600" />
-                  <span>Tanpa Biaya Langganan</span>
-                </div>
-              </div>
             </div>
 
             {/* Right Visual: Interface Showcase */}
@@ -230,9 +199,6 @@ export default async function HomePage() {
             </h2>
             <p className="mt-2 text-2xl font-black tracking-tight text-forest-950 sm:text-3xl lg:text-4xl">
               Didesain Khusus untuk Efisiensi Sekolah Indonesia
-            </p>
-            <p className="mx-auto mt-3 max-w-2xl text-sm leading-relaxed text-slate-600 sm:text-base">
-              Tidak ada kerumitan server atau koneksi internet. KRONABEL langsung bekerja seketika setelah dipasang di komputer sekolah.
             </p>
           </div>
 
@@ -310,30 +276,6 @@ export default async function HomePage() {
           </div>
 
           <div className="mt-12 grid grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-3">
-            {/* Feature 0 - Dukungan Speaker Eksternal (Highlight v1.2.3) */}
-            <div className="rounded-2xl border-2 border-emerald-600/30 bg-emerald-50/40 p-6 shadow-soft transition-all hover:border-emerald-600 hover:shadow-card md:col-span-2 lg:col-span-3">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-3 border-b border-emerald-200/60">
-                <div className="flex items-center gap-3">
-                  <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-800 text-amber-300 shadow">
-                    <Volume2 className="h-6 w-6" />
-                  </div>
-                  <div>
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-800 bg-emerald-100 px-2.5 py-0.5 rounded-full border border-emerald-300">
-                      Pembaruan Unggulan v1.2.5 • Teruji Fisik
-                    </span>
-                    <h3 className="text-lg font-bold text-forest-950 mt-1">Dukungan Speaker Eksternal & Perutean Audio</h3>
-                  </div>
-                </div>
-                <div className="flex items-center gap-2 text-xs font-semibold text-emerald-800">
-                  <CheckCircle2 className="h-4 w-4 text-emerald-600" />
-                  <span>Kompatibel Jack 3,5 mm Windows 10 & 11</span>
-                </div>
-              </div>
-              <p className="mt-3 text-sm leading-relaxed text-slate-700">
-                KRONABEL kini dapat mengalirkan suara bel ke speaker eksternal melalui jack audio 3,5 mm maupun speaker internal. Dilengkapi deteksi otomatis saat kabel dipasang, pemilihan perangkat output secara otomatis maupun manual, tombol <strong>Segarkan Perangkat</strong>, dan fitur <strong>Tes Suara</strong> fisik untuk memastikan suara bel terdengar lantang dan jelas ke lorong sekolah sebelum jam pelajaran dimulai.
-              </p>
-            </div>
-
             {/* Feature 1 */}
             <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-soft">
               <div className="flex items-center gap-3">
@@ -479,16 +421,12 @@ export default async function HomePage() {
               <h2 className="mt-3 text-2xl font-black tracking-tight sm:text-3xl">
                 Persyaratan Sistem Komputer
               </h2>
-              <p className="mt-2 text-xs text-slate-300">
-                KRONABEL sangat ringan dan dapat berjalan lancar di komputer sekolah standar.
-              </p>
             </div>
 
             <div className="grid grid-cols-2 gap-4 sm:grid-cols-4 lg:col-span-8">
               <div className="rounded-xl border border-forest-800 bg-forest-900/60 p-4">
                 <div className="text-[11px] font-bold text-gold-400">Sistem Operasi</div>
-                <div className="mt-1 text-sm font-black">Windows 10 / 11</div>
-                <div className="text-[10px] text-slate-400">Arsitektur 64-bit</div>
+                <div className="mt-1 text-sm font-black">Windows 10 / 11 64-bit</div>
               </div>
 
               <div className="rounded-xl border border-forest-800 bg-forest-900/60 p-4">
@@ -500,13 +438,11 @@ export default async function HomePage() {
               <div className="rounded-xl border border-forest-800 bg-forest-900/60 p-4">
                 <div className="text-[11px] font-bold text-gold-400">Penyimpanan</div>
                 <div className="mt-1 text-sm font-black">~150 MB</div>
-                <div className="text-[10px] text-slate-400">Untuk app & audio</div>
               </div>
 
               <div className="rounded-xl border border-forest-800 bg-forest-900/60 p-4">
                 <div className="text-[11px] font-bold text-gold-400">Perangkat Suara</div>
                 <div className="mt-1 text-sm font-black">Audio Out</div>
-                <div className="text-[10px] text-slate-400">Jack 3.5mm / USB sound</div>
               </div>
             </div>
           </div>
@@ -528,38 +464,6 @@ export default async function HomePage() {
           </div>
 
           <FaqSection faqs={faqs} />
-        </div>
-      </section>
-
-      {/* ========================================================================= */}
-      {/* 7. AJAKAN MENGUNDUH (BOTTOM CTA)                                          */}
-      {/* ========================================================================= */}
-      <section className="border-t border-forest-900/10 bg-gradient-to-br from-forest-900 via-forest-950 to-forest-dark py-16 text-center text-white sm:py-20">
-        <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
-          <h2 className="text-2xl font-black tracking-tight sm:text-4xl lg:text-5xl">
-            {ctaContent.title || `Mulai Gunakan ${SITE_CONFIG.brandName} Hari Ini`}
-          </h2>
-          <p className="mx-auto mt-3 max-w-2xl text-sm leading-relaxed text-slate-300 sm:text-base">
-            {ctaContent.description || "Tingkatkan ketepatan jam pelajaran di sekolah Anda dengan aplikasi bel otomatis yang handal, elegan, dan mudah dikelola."}
-          </p>
-
-          <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
-            <Link
-              href={ctaContent.primaryButtonHref || "/unduh"}
-              className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-gold-500 px-8 py-4 text-base font-black text-forest-950 shadow-lg shadow-gold-500/20 transition-all hover:bg-gold-400 sm:w-auto"
-            >
-              <Download className="h-5 w-5" />
-              <span>{ctaContent.primaryButtonText || "Buka Halaman Unduh"}</span>
-            </Link>
-
-            <Link
-              href={ctaContent.secondaryButtonHref || "/panduan"}
-              className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-white/20 bg-white/10 px-8 py-4 text-base font-bold text-white transition-all hover:bg-white/20 sm:w-auto"
-            >
-              <span>{ctaContent.secondaryButtonText || "Pelajari Panduan"}</span>
-              <ArrowRight className="h-4 w-4" />
-            </Link>
-          </div>
         </div>
       </section>
     </div>
