@@ -357,4 +357,11 @@ test("Navigasi Publik, Urutan Tab CMS, Editor Saran, dan Sidebar Admin", () => {
     () => validateAndSanitizeCmsPayload("feedback.intro", { title: "Saran", submitButtonText: "   " }),
     /INVALID_INPUT/
   );
+
+  // 5. Layout halaman /masukan satu kolom penuh tanpa kartu sidebar Privasi Pengguna & Kendala Teknis
+  const feedbackFormCode = fs.readFileSync(path.join(projectRoot, "src/components/FeedbackForm.tsx"), "utf8");
+  assert.doesNotMatch(feedbackFormCode, /Privasi Pengguna|Mengalami Kendala Teknis|Buka Solusi Masalah|lg:col-span-8|lg:col-span-4/);
+  assert.match(feedbackFormCode, /max-w-\[1200px\]/);
+  assert.match(feedbackFormCode, /\/api\/feedback/);
+  assert.match(feedbackFormCode, /cms\.privacyNote/);
 });

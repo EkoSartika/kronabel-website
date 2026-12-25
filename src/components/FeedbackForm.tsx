@@ -1,8 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
-import { MessageSquare, Send, CheckCircle2, AlertCircle, HelpCircle, Bug, Sparkles, MessageCircle, Shield } from "lucide-react";
+import { MessageSquare, Send, CheckCircle2, AlertCircle, HelpCircle, Bug, Sparkles, MessageCircle } from "lucide-react";
 import { SITE_CONFIG } from "@/config/site";
 import {
   DEFAULT_FEEDBACK_CONTENT,
@@ -85,9 +84,9 @@ export function FeedbackForm({ content }: FeedbackFormProps = {}) {
 
   return (
     <div className="py-12 sm:py-16">
-      <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div className="max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8">
         {/* Header */}
-        <div className="text-center max-w-2xl mx-auto mb-12">
+        <div className="text-center max-w-3xl mx-auto mb-10 sm:mb-12">
           {cms.badge && (
             <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-100 text-emerald-950 text-xs font-semibold uppercase tracking-wider mb-4 border border-emerald-200">
               <MessageSquare className="w-4 h-4 text-emerald-700" />
@@ -111,9 +110,8 @@ export function FeedbackForm({ content }: FeedbackFormProps = {}) {
           )}
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-          {/* Form Area */}
-          <div className="lg:col-span-8 bg-white rounded-3xl p-6 sm:p-10 shadow-lg border border-slate-200">
+        {/* Single-column full-width Form Area */}
+        <div className="w-full bg-white rounded-3xl p-5 sm:p-8 lg:p-10 shadow-lg border border-slate-200">
             {success ? (
               <div className="text-center py-10 space-y-4">
                 <div className="w-16 h-16 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center mx-auto border border-emerald-200 shadow-xs">
@@ -161,7 +159,7 @@ export function FeedbackForm({ content }: FeedbackFormProps = {}) {
                   <label className="block text-sm font-bold text-slate-900 mb-3">
                     Pilih Kategori Masukan <span className="text-emerald-700">*</span>
                   </label>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                     {categories.map((cat) => {
                       const Icon = cat.icon;
                       const isSelected = category === cat.id;
@@ -248,12 +246,12 @@ export function FeedbackForm({ content }: FeedbackFormProps = {}) {
                   )}
                 </div>
 
-                {/* Submit */}
-                <div className="pt-2">
+                {/* Submit & optional privacy note inside form */}
+                <div className="pt-2 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                   <button
                     type="submit"
                     disabled={loading}
-                    className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-8 py-3.5 rounded-xl bg-emerald-800 text-white font-semibold text-sm hover:bg-emerald-900 disabled:opacity-50 transition shadow-sm"
+                    className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-8 py-3.5 rounded-xl bg-emerald-800 text-white font-semibold text-sm hover:bg-emerald-900 disabled:opacity-50 transition shadow-sm shrink-0"
                   >
                     {loading ? (
                       <>
@@ -270,48 +268,14 @@ export function FeedbackForm({ content }: FeedbackFormProps = {}) {
                       </>
                     )}
                   </button>
+                  {cms.privacyNote && (
+                    <p className="text-xs text-slate-500 leading-relaxed">
+                      {cms.privacyNote}
+                    </p>
+                  )}
                 </div>
               </form>
             )}
-          </div>
-
-          {/* Sidebar Info */}
-          <div className="lg:col-span-4 space-y-6">
-            {cms.privacyNote && (
-              <div className="bg-white rounded-3xl p-6 border border-slate-200 shadow-sm space-y-4">
-                <div className="flex items-center gap-3">
-                  <div className="p-2.5 rounded-xl bg-emerald-100 text-emerald-800">
-                    <Shield className="w-5 h-5" />
-                  </div>
-                  <div>
-                    <h3 className="text-sm font-bold text-slate-900">Privasi Pengguna</h3>
-                    <p className="text-xs text-slate-500">Data masukan terjaga kerahasiaannya</p>
-                  </div>
-                </div>
-                <p className="text-xs text-slate-600 leading-relaxed">
-                  {cms.privacyNote}
-                </p>
-              </div>
-            )}
-
-            <div className="bg-slate-50 rounded-3xl p-6 border border-slate-200 space-y-3">
-              <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
-                <HelpCircle className="w-4 h-4 text-emerald-700" />
-                Mengalami Kendala Teknis?
-              </h3>
-              <p className="text-xs text-slate-600 leading-relaxed">
-                Periksa solusi kendala umum terlebih dahulu pada halaman Panduan.
-              </p>
-              <div className="pt-2">
-                <Link
-                  href="/panduan#troubleshoot"
-                  className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-800 hover:text-emerald-950 transition"
-                >
-                  Buka Solusi Masalah &rarr;
-                </Link>
-              </div>
-            </div>
-          </div>
         </div>
       </div>
     </div>
