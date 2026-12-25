@@ -22,9 +22,9 @@ export const Navbar: React.FC = () => {
 
   return (
     <header className="sticky top-0 z-50 border-b border-forest-900/10 bg-ivory-50/90 backdrop-blur-md">
-      <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 sm:px-6 lg:px-8">
+      <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-3 py-3 sm:px-6 lg:px-8">
         {/* Brand Logo */}
-        <BrandLogo />
+        <BrandLogo className="min-w-0" />
 
         {/* Desktop Navigation Links */}
         <nav className="hidden items-center gap-1 md:flex">
@@ -63,12 +63,14 @@ export const Navbar: React.FC = () => {
         </div>
 
         {/* Mobile Hamburger Button */}
-        <div className="flex md:hidden">
+        <div className="flex shrink-0 md:hidden">
           <button
             type="button"
             onClick={() => setIsOpen(!isOpen)}
-            className="rounded-lg p-2 text-slate-700 hover:bg-forest-900/5 focus:outline-none"
-            aria-label="Buka Menu Navigasi"
+            className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg p-2 text-slate-700 hover:bg-forest-900/5 focus:outline-none focus-visible:ring-2 focus-visible:ring-forest-700"
+            aria-label={isOpen ? "Tutup Menu Navigasi" : "Buka Menu Navigasi"}
+            aria-expanded={isOpen}
+            aria-controls="mobile-nav-drawer"
           >
             {isOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
           </button>
@@ -77,14 +79,17 @@ export const Navbar: React.FC = () => {
 
       {/* Mobile Drawer */}
       {isOpen && (
-        <div className="border-b border-forest-900/10 bg-ivory-50 px-4 pb-5 pt-2 shadow-lg md:hidden">
+        <div
+          id="mobile-nav-drawer"
+          className="border-b border-forest-900/10 bg-ivory-50 px-4 pb-5 pt-2 shadow-lg md:hidden"
+        >
           <nav className="flex flex-col gap-1.5">
             {SITE_CONFIG.navLinks.map((link) => (
               <Link
                 key={link.href}
                 href={link.href}
                 onClick={() => setIsOpen(false)}
-                className={`rounded-lg px-3 py-2.5 text-base font-semibold transition-colors ${
+                className={`flex min-h-[44px] items-center rounded-lg px-3 py-2.5 text-base font-semibold transition-colors ${
                   isActive(link.href)
                     ? "bg-forest-900/10 text-forest-900 font-bold"
                     : "text-slate-700 hover:bg-forest-900/5"
@@ -98,7 +103,7 @@ export const Navbar: React.FC = () => {
               <Link
                 href="/dukungan"
                 onClick={() => setIsOpen(false)}
-                className="flex items-center justify-center gap-2 rounded-lg border border-gold-600/40 bg-gold-100 py-2.5 text-sm font-bold text-gold-900"
+                className="flex min-h-[44px] items-center justify-center gap-2 rounded-lg border border-gold-600/40 bg-gold-100 py-2.5 text-sm font-bold text-gold-900"
               >
                 <Heart className="h-4 w-4 fill-gold-600 text-gold-600" />
                 <span>Dukung via Saweria</span>
@@ -107,7 +112,7 @@ export const Navbar: React.FC = () => {
               <Link
                 href="/unduh"
                 onClick={() => setIsOpen(false)}
-                className="flex items-center justify-center gap-2 rounded-lg bg-forest-900 py-2.5 text-sm font-bold text-white shadow"
+                className="flex min-h-[44px] items-center justify-center gap-2 rounded-lg bg-forest-900 py-2.5 text-sm font-bold text-white shadow"
               >
                 <Download className="h-4 w-4" />
                 <span>Unduh Gratis (v{SITE_CONFIG.release.latestVersion})</span>

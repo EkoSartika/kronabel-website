@@ -366,7 +366,7 @@ export default function AdminFeedbackPage() {
 
           {/* Pagination */}
           {totalPages > 1 && (
-            <div className="px-6 py-4 bg-slate-50/70 border-t border-slate-200 flex items-center justify-between">
+            <div className="px-4 sm:px-6 py-4 bg-slate-50/70 border-t border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <span className="text-xs text-slate-500">
                 Menampilkan halaman {page} dari {totalPages} ({totalCount} total)
               </span>

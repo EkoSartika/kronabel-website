@@ -47,15 +47,15 @@ export default async function DonationPage() {
   });
 
   return (
-    <div className="py-12 sm:py-16">
+    <div className="py-10 sm:py-16">
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Header */}
-        <div className="text-center max-w-2xl mx-auto mb-12">
+        <div className="text-center max-w-2xl mx-auto mb-8 sm:mb-12">
           <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-amber-100 text-amber-950 text-xs font-semibold uppercase tracking-wider mb-4 border border-amber-200">
             <Heart className="w-4 h-4 text-amber-600 fill-amber-600" />
             {support.badge || "Dukungan Pengembang"}
           </div>
-          <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-slate-900 tracking-tight">
+          <h1 className="text-2xl sm:text-4xl lg:text-5xl font-extrabold text-slate-900 tracking-tight">
             {support.title || `Dukung Pengembangan ${SITE_CONFIG.brandName}`}
           </h1>
           <p className="mt-4 text-base sm:text-lg text-slate-600 leading-relaxed">
@@ -64,7 +64,7 @@ export default async function DonationPage() {
         </div>
 
         {/* Main Donation Card */}
-        <div className="bg-white rounded-3xl p-8 sm:p-12 shadow-xl border border-slate-200 mb-12 relative overflow-hidden">
+        <div className="bg-white rounded-3xl p-5 sm:p-10 lg:p-12 shadow-xl border border-slate-200 mb-10 sm:mb-12 relative overflow-hidden">
           <div className="absolute top-0 right-0 w-64 h-64 bg-amber-400/10 rounded-full blur-3xl pointer-events-none -mr-16 -mt-16"></div>
 
           <div className="max-w-2xl mx-auto text-center space-y-6">
@@ -118,7 +118,7 @@ export default async function DonationPage() {
         </div>
 
         {/* Transparansi: Untuk Apa Dana Sukarela? */}
-        <div className="bg-emerald-950 text-white rounded-3xl p-8 sm:p-10 mb-12 shadow-sm">
+        <div className="bg-emerald-950 text-white rounded-3xl p-6 sm:p-10 mb-10 sm:mb-12 shadow-sm">
           <h3 className="text-xl sm:text-2xl font-bold mb-4 tracking-tight">
             Transparansi Alokasi Dukungan
           </h3>

@@ -112,10 +112,10 @@ export default async function HomePage() {
       {/* ========================================================================= */}
       {/* 1. HERO SECTION                                                          */}
       {/* ========================================================================= */}
-      <section className="relative overflow-hidden border-b border-forest-900/10 bg-gradient-to-b from-ivory-100 via-ivory-50 to-ivory-50 pb-20 pt-16 lg:pb-28 lg:pt-20">
+      <section className="relative overflow-hidden border-b border-forest-900/10 bg-gradient-to-b from-ivory-100 via-ivory-50 to-ivory-50 pb-14 pt-10 sm:pb-20 sm:pt-16 lg:pb-28 lg:pt-20">
         {/* Decorative background subtle glow */}
-        <div className="pointer-events-none absolute left-1/2 top-0 -translate-x-1/2 transform">
-          <div className="h-[480px] w-[800px] rounded-full bg-gradient-to-tr from-gold-300/15 via-forest-300/10 to-transparent blur-3xl" />
+        <div className="pointer-events-none absolute left-1/2 top-0 w-full max-w-[800px] -translate-x-1/2 transform">
+          <div className="h-[340px] w-full rounded-full bg-gradient-to-tr from-gold-300/15 via-forest-300/10 to-transparent blur-3xl sm:h-[480px]" />
         </div>
 
         <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
@@ -124,13 +124,13 @@ export default async function HomePage() {
             <div className="space-y-6 text-center lg:col-span-7 lg:text-left">
               {/* Title & Tagline */}
               <div className="space-y-2">
-                <h1 className="text-4xl font-black tracking-tight text-forest-950 sm:text-5xl lg:text-6xl">
+                <h1 className="text-[2rem] leading-tight font-black tracking-tight text-forest-950 sm:text-5xl lg:text-6xl">
                   {heroContent.heading || SITE_CONFIG.appName}
                 </h1>
-                <p className="text-xl sm:text-2xl font-bold tracking-tight text-emerald-800">
+                <p className="text-lg sm:text-2xl font-bold tracking-tight text-emerald-800">
                   Aplikasi Bel Sekolah Otomatis Windows
                 </p>
-                <p className="text-lg font-medium text-slate-500 italic">
+                <p className="text-base sm:text-lg font-medium text-slate-500 italic">
                   &ldquo;{(heroContent.tagline || SITE_CONFIG.tagline).replace(/^[“"']+|[”"']+$/g, "")}&rdquo;
                 </p>
               </div>
@@ -160,7 +160,7 @@ export default async function HomePage() {
               </div>
 
               {/* Key Trust Signals */}
-              <div className="flex flex-wrap items-center justify-center gap-6 pt-4 text-xs font-semibold text-slate-600 lg:justify-start">
+              <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2.5 pt-3 text-xs font-semibold text-slate-600 sm:gap-6 sm:pt-4 lg:justify-start">
                 <div className="flex items-center gap-1.5">
                   <CheckCircle2 className="h-4 w-4 text-forest-600" />
                   <span>100% Gratis & Mandiri</span>
@@ -209,7 +209,7 @@ export default async function HomePage() {
                   </div>
 
                   {/* Floating Clock Badge */}
-                  <div className="absolute -right-3 -top-3 rounded-xl border border-forest-800 bg-forest-900 px-3 py-1.5 text-xs font-bold text-gold-300 shadow-md">
+                  <div className="absolute right-2 top-2 rounded-xl border border-forest-800 bg-forest-900/95 px-2.5 py-1 text-[11px] font-bold text-gold-300 shadow-md sm:-right-3 sm:-top-3 sm:px-3 sm:py-1.5 sm:text-xs">
                     Panel Ringkas 740×380 px
                   </div>
                 </div>
@@ -228,7 +228,7 @@ export default async function HomePage() {
             <h2 className="text-xs font-extrabold uppercase tracking-wider text-gold-700">
               Keunggulan Utama
             </h2>
-            <p className="mt-2 text-3xl font-black tracking-tight text-forest-950 sm:text-4xl">
+            <p className="mt-2 text-2xl font-black tracking-tight text-forest-950 sm:text-3xl lg:text-4xl">
               Didesain Khusus untuk Efisiensi Sekolah Indonesia
             </p>
             <p className="mx-auto mt-3 max-w-2xl text-sm leading-relaxed text-slate-600 sm:text-base">
@@ -301,7 +301,7 @@ export default async function HomePage() {
             <h2 className="text-xs font-extrabold uppercase tracking-wider text-forest-800">
               Fitur Terverifikasi v{SITE_CONFIG.release.latestVersion}
             </h2>
-            <p className="mt-2 text-3xl font-black tracking-tight text-forest-950 sm:text-4xl">
+            <p className="mt-2 text-2xl font-black tracking-tight text-forest-950 sm:text-3xl lg:text-4xl">
               Fungsionalitas Lengkap Tanpa Rekayasa
             </p>
             <p className="mx-auto mt-3 max-w-2xl text-sm text-slate-600">
@@ -424,7 +424,7 @@ export default async function HomePage() {
             <h2 className="text-xs font-extrabold uppercase tracking-wider text-gold-700">
               Alur Pengoperasian
             </h2>
-            <p className="mt-2 text-3xl font-black tracking-tight text-forest-950 sm:text-4xl">
+            <p className="mt-2 text-2xl font-black tracking-tight text-forest-950 sm:text-3xl lg:text-4xl">
               Tiga Langkah Mudah Menggunakan KRONABEL
             </p>
           </div>
@@ -522,7 +522,7 @@ export default async function HomePage() {
             <h2 className="text-xs font-extrabold uppercase tracking-wider text-gold-700">
               Tanya Jawab
             </h2>
-            <p className="mt-2 text-3xl font-black tracking-tight text-forest-950 sm:text-4xl">
+            <p className="mt-2 text-2xl font-black tracking-tight text-forest-950 sm:text-3xl lg:text-4xl">
               Pertanyaan yang Sering Diajukan
             </p>
           </div>
@@ -536,7 +536,7 @@ export default async function HomePage() {
       {/* ========================================================================= */}
       <section className="border-t border-forest-900/10 bg-gradient-to-br from-forest-900 via-forest-950 to-forest-dark py-16 text-center text-white sm:py-20">
         <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
-          <h2 className="text-3xl font-black tracking-tight sm:text-4xl lg:text-5xl">
+          <h2 className="text-2xl font-black tracking-tight sm:text-4xl lg:text-5xl">
             {ctaContent.title || `Mulai Gunakan ${SITE_CONFIG.brandName} Hari Ini`}
           </h2>
           <p className="mx-auto mt-3 max-w-2xl text-sm leading-relaxed text-slate-300 sm:text-base">

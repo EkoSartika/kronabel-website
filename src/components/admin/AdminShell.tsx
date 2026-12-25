@@ -106,30 +106,40 @@ export const AdminShell: React.FC<AdminShellProps> = ({ children }) => {
   ];
 
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col lg:flex-row">
+    <div className="min-h-screen overflow-x-hidden bg-slate-50 flex flex-col lg:flex-row">
       {/* Mobile Top Header */}
       <header className="lg:hidden flex items-center justify-between bg-forest-950 text-white px-4 py-3 border-b border-forest-900 sticky top-0 z-40">
-        <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-lg bg-gold-500/20 text-gold-400 flex items-center justify-center font-black text-sm border border-gold-500/40">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <div className="w-8 h-8 rounded-lg bg-gold-500/20 text-gold-400 flex items-center justify-center font-black text-sm border border-gold-500/40 shrink-0">
             K
           </div>
-          <div>
-            <span className="font-black tracking-wider text-sm block">KRONABEL</span>
-            <span className="text-[10px] text-gold-300 font-medium -mt-1 block">Admin CMS</span>
+          <div className="min-w-0">
+            <span className="font-black tracking-wider text-sm block truncate">KRONABEL</span>
+            <span className="text-[10px] text-gold-300 font-medium -mt-1 block truncate">Admin CMS</span>
           </div>
         </div>
         <button
+          type="button"
           onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-          className="p-2 rounded-lg bg-forest-900 text-slate-200 hover:text-white"
+          className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg bg-forest-900 text-slate-200 hover:text-white shrink-0"
           aria-label="Toggle Menu"
+          aria-expanded={mobileMenuOpen}
         >
           {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
         </button>
       </header>
 
+      {mobileMenuOpen && (
+        <div
+          aria-hidden="true"
+          onClick={() => setMobileMenuOpen(false)}
+          className="fixed inset-0 z-40 bg-black/50 lg:hidden"
+        />
+      )}
+
       {/* Sidebar Desktop & Mobile Drawer */}
       <aside
-        className={`fixed lg:static inset-y-0 left-0 z-50 w-64 bg-forest-950 text-slate-300 flex flex-col justify-between transition-transform duration-200 ease-in-out border-r border-forest-900 ${
+        className={`fixed lg:static inset-y-0 left-0 z-50 w-64 max-w-[85vw] bg-forest-950 text-slate-300 flex flex-col justify-between transition-transform duration-200 ease-in-out border-r border-forest-900 ${
           mobileMenuOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"
         }`}
       >

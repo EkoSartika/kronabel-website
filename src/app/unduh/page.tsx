@@ -35,17 +35,17 @@ export default function DownloadPage() {
   const { release } = SITE_CONFIG;
 
   return (
-    <div className="py-12 sm:py-16">
+    <div className="py-10 sm:py-16">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Header */}
-        <div className="text-center max-w-3xl mx-auto mb-14">
-          <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-slate-900 tracking-tight">
+        <div className="text-center max-w-3xl mx-auto mb-10 sm:mb-14">
+          <h1 className="text-2xl sm:text-4xl lg:text-5xl font-extrabold text-slate-900 tracking-tight">
             Unduh {SITE_CONFIG.appName} <span className="text-emerald-800">v{release.latestVersion}</span>
           </h1>
           <p className="mt-4 text-base sm:text-lg text-slate-600 leading-relaxed">
             Gratis tanpa batasan durasi, tanpa iklan terselubung, dan berjalan langsung secara lokal (offline) di komputer Windows sekolah Anda.
           </p>
-          <div className="mt-4 flex flex-wrap items-center justify-center gap-4 text-xs sm:text-sm text-slate-500 font-medium">
+          <div className="mt-4 flex flex-wrap items-center justify-center gap-x-3 gap-y-1.5 text-xs sm:text-sm text-slate-500 font-medium">
             <span>Rilis: {release.releaseDate}</span>
             <span>•</span>
             <span>{release.architecture}</span>
@@ -71,7 +71,7 @@ export default function DownloadPage() {
             href={release.githubReleaseUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="shrink-0 inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold text-emerald-900 bg-white border border-emerald-300 hover:bg-emerald-100/60 transition-colors shadow-sm"
+            className="w-full sm:w-auto shrink-0 inline-flex items-center justify-center gap-2 px-4 py-2.5 min-h-[44px] rounded-xl text-xs sm:text-sm font-bold text-emerald-900 bg-white border border-emerald-300 hover:bg-emerald-100/60 transition-colors shadow-sm"
           >
             <span>Buka Halaman GitHub Release</span>
             <ExternalLink className="w-4 h-4 text-emerald-700" />
@@ -79,24 +79,27 @@ export default function DownloadPage() {
         </div>
 
         {/* Paket Unduhan Resmi Tunggal: Windows Setup Installer (.exe) */}
-        <div className="max-w-3xl mx-auto mb-16 space-y-6">
-          <div className="relative bg-white rounded-3xl p-7 sm:p-9 shadow-xl border-2 border-emerald-800/80 flex flex-col justify-between">
-            <div className="absolute -top-3.5 left-8 bg-emerald-800 text-amber-300 px-4 py-1 rounded-full text-xs font-bold tracking-wide shadow-md">
+        <div className="max-w-3xl mx-auto mb-14 sm:mb-16 space-y-6">
+          <div className="relative bg-white rounded-3xl p-5 pt-7 sm:p-9 shadow-xl border-2 border-emerald-800/80 flex flex-col justify-between">
+            <div className="absolute -top-3.5 left-4 sm:left-8 max-w-[calc(100%-2rem)] truncate bg-emerald-800 text-amber-300 px-3.5 sm:px-4 py-1 rounded-full text-[11px] sm:text-xs font-bold tracking-wide shadow-md">
               Paket Resmi Sekolah • Setup Installer
             </div>
 
             <div>
-              <div className="flex items-start justify-between mb-4 mt-2">
-                <div>
+              <div className="flex flex-wrap items-start justify-between gap-2 mb-4 mt-2">
+                <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2">
-                    <Laptop className="w-6 h-6 text-emerald-800" />
-                    <h2 className="text-2xl font-bold text-slate-900">Windows Setup Installer</h2>
+                    <Laptop className="w-6 h-6 text-emerald-800 shrink-0" />
+                    <h2 className="text-xl sm:text-2xl font-bold text-slate-900">Windows Setup Installer</h2>
                   </div>
-                  <p className="text-sm text-slate-500 mt-1">
-                    Paket instalasi resmi tunggal berformat <code className="font-mono text-xs bg-slate-100 px-1.5 py-0.5 rounded">{release.installer.filename}</code>
+                  <p className="text-xs sm:text-sm text-slate-500 mt-1 break-words">
+                    Paket instalasi resmi tunggal berformat{" "}
+                    <code className="inline-block max-w-full font-mono text-[11px] sm:text-xs bg-slate-100 px-1.5 py-0.5 rounded break-words align-middle">
+                      {release.installer.filename}
+                    </code>
                   </p>
                 </div>
-                <span className="text-xs font-mono font-semibold px-2.5 py-1 bg-slate-100 text-slate-700 rounded-lg">
+                <span className="shrink-0 text-xs font-mono font-semibold px-2.5 py-1 bg-slate-100 text-slate-700 rounded-lg">
                   {release.installer.size}
                 </span>
               </div>
@@ -130,10 +133,10 @@ export default function DownloadPage() {
                 <>
                   <a
                     href={release.installer.downloadUrl}
-                    className="w-full inline-flex items-center justify-center gap-2 px-6 py-4 rounded-xl text-base font-semibold text-white bg-emerald-800 hover:bg-emerald-900 shadow-lg shadow-emerald-900/20 transition-all hover:scale-[1.01]"
+                    className="w-full inline-flex items-center justify-center gap-2 px-4 sm:px-6 py-3.5 sm:py-4 min-h-[48px] rounded-xl text-sm sm:text-base font-semibold text-white text-center bg-emerald-800 hover:bg-emerald-900 shadow-lg shadow-emerald-900/20 transition-all hover:scale-[1.01]"
                   >
-                    <Download className="w-5 h-5" />
-                    Unduh Setup Installer ({release.installer.size})
+                    <Download className="w-5 h-5 shrink-0" />
+                    <span>Unduh Setup Installer ({release.installer.size})</span>
                   </a>
                   <p className="mt-2.5 text-center text-xs text-slate-500 font-medium">
                     Distribusi Resmi &bull; Versi v{release.latestVersion} ({release.releaseDate}) &bull; Windows 10 &amp; 11 (64-bit)
@@ -188,7 +191,7 @@ export default function DownloadPage() {
         </div>
 
         {/* Persyaratan Sistem Lengkap */}
-        <div className="bg-white rounded-3xl p-8 sm:p-10 shadow-sm border border-slate-200 mb-16">
+        <div className="bg-white rounded-3xl p-5 sm:p-8 lg:p-10 shadow-sm border border-slate-200 mb-12 sm:mb-16">
           <div className="max-w-2xl mb-8">
             <h3 className="text-xl sm:text-2xl font-bold text-slate-900">Spesifikasi Komputer yang Dibutuhkan</h3>
             <p className="text-sm text-slate-500 mt-1">
@@ -224,8 +227,8 @@ export default function DownloadPage() {
         </div>
 
         {/* Butuh bantuan lebih lanjut? */}
-        <div className="bg-emerald-950 rounded-3xl p-8 sm:p-10 text-white flex flex-col md:flex-row items-center justify-between gap-6">
-          <div className="max-w-2xl">
+        <div className="bg-emerald-950 rounded-3xl p-6 sm:p-10 text-white flex flex-col md:flex-row items-center justify-between gap-6">
+          <div className="max-w-2xl text-center md:text-left">
             <h3 className="text-xl sm:text-2xl font-bold tracking-tight">Butuh panduan langkah demi langkah?</h3>
             <p className="text-emerald-200/90 text-sm mt-2 leading-relaxed">
               Pelajari cara mengatur jam pelajaran, menambahkan jadwal kustom, memasukkan audio bel baru, serta mengelola backup database di halaman panduan lengkap kami.
@@ -233,10 +236,10 @@ export default function DownloadPage() {
           </div>
           <Link
             href="/panduan"
-            className="shrink-0 inline-flex items-center gap-2 px-6 py-3.5 rounded-xl font-semibold text-slate-900 bg-amber-400 hover:bg-amber-300 transition-colors shadow-lg shadow-amber-400/20"
+            className="w-full md:w-auto shrink-0 inline-flex items-center justify-center gap-2 px-6 py-3.5 min-h-[44px] rounded-xl font-semibold text-slate-900 bg-amber-400 hover:bg-amber-300 transition-colors shadow-lg shadow-amber-400/20"
           >
-            <HelpCircle className="w-5 h-5 text-slate-900" />
-            Buka Panduan Penggunaan
+            <HelpCircle className="w-5 h-5 text-slate-900 shrink-0" />
+            <span>Buka Panduan Penggunaan</span>
           </Link>
         </div>
       </div>

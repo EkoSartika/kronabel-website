@@ -281,7 +281,7 @@ export default function AdminUsersPage() {
           </form>
 
           <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
-            <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
+            <div className="px-4 sm:px-6 py-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
               <h2 className="text-sm font-bold text-slate-900">
                 Daftar Akun Terdaftar ({users.length})
               </h2>
@@ -297,7 +297,7 @@ export default function AdminUsersPage() {
                 return (
                   <div
                     key={user.id}
-                    className="px-6 py-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4"
+                    className="px-4 sm:px-6 py-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4"
                   >
                     <div className="space-y-1">
                       <div className="flex flex-wrap items-center gap-2">
@@ -325,7 +325,7 @@ export default function AdminUsersPage() {
                           {user.is_active ? "Aktif" : "Nonaktif"}
                         </span>
                       </div>
-                      <p className="text-xs text-slate-600 font-mono">{user.email}</p>
+                      <p className="text-xs text-slate-600 font-mono break-all">{user.email}</p>
                       <p className="text-[11px] text-slate-400">
                         Dibuat: {new Date(user.created_at).toLocaleString("id-ID")}
                       </p>

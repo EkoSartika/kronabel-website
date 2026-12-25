@@ -44,11 +44,11 @@ export default async function AboutPage() {
   });
 
   return (
-    <div className="py-12 sm:py-16">
+    <div className="py-10 sm:py-16">
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Header */}
-        <div className="text-center max-w-3xl mx-auto mb-14">
-          <h1 className="text-4xl sm:text-5xl lg:text-6xl font-black text-slate-900 tracking-tight">
+        <div className="text-center max-w-3xl mx-auto mb-10 sm:mb-14">
+          <h1 className="text-3xl sm:text-5xl lg:text-6xl font-black text-slate-900 tracking-tight">
             Mengenal{" "}
             <span className="relative inline-block">
               <span className="bg-gradient-to-r from-forest-950 via-emerald-800 to-forest-900 bg-clip-text text-transparent">
@@ -63,7 +63,7 @@ export default async function AboutPage() {
         </div>
 
         {/* Card 1: Latar Belakang & Visi */}
-        <div className="bg-white rounded-3xl p-8 sm:p-10 shadow-sm border border-slate-200 mb-8 space-y-4">
+        <div className="bg-white rounded-3xl p-5 sm:p-8 lg:p-10 shadow-sm border border-slate-200 mb-8 space-y-4">
           <div className="flex items-center gap-3 pb-3 border-b border-slate-100">
             <div className="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-800 flex items-center justify-center font-bold">
               <Compass className="w-5 h-5" />
@@ -115,22 +115,22 @@ export default async function AboutPage() {
         </div>
 
         {/* CTA Bawah */}
-        <div className="bg-emerald-950 rounded-3xl p-8 sm:p-10 text-white text-center space-y-4">
+        <div className="bg-emerald-950 rounded-3xl p-6 sm:p-10 text-white text-center space-y-4">
           <h3 className="text-xl sm:text-2xl font-bold tracking-tight">Siap Mencoba KRONABEL di Sekolah Anda?</h3>
           <p className="text-xs sm:text-sm text-emerald-200/90 max-w-xl mx-auto leading-relaxed">
             Unduh aplikasinya secara cuma-cuma dan ikuti petunjuk konfigurasi jadwal langkah demi langkah.
           </p>
-          <div className="pt-2 flex flex-wrap items-center justify-center gap-3">
+          <div className="pt-2 flex flex-col sm:flex-row items-center justify-center gap-3">
             <Link
               href="/unduh"
-              className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-amber-400 text-slate-950 font-bold text-sm hover:bg-amber-300 transition-colors shadow"
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 min-h-[44px] rounded-xl bg-amber-400 text-slate-950 font-bold text-sm hover:bg-amber-300 transition-colors shadow"
             >
               <span>Halaman Unduhan</span>
               <ArrowRight className="w-4 h-4" />
             </Link>
             <Link
               href="/panduan"
-              className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-emerald-900 text-white font-semibold text-sm hover:bg-emerald-800 transition-colors border border-emerald-800"
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 min-h-[44px] rounded-xl bg-emerald-900 text-white font-semibold text-sm hover:bg-emerald-800 transition-colors border border-emerald-800"
             >
               Pelajari Panduan
             </Link>

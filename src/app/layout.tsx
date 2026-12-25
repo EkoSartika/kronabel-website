@@ -3,6 +3,7 @@ import { Inter } from "next/font/google";
 import "./globals.css";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
+import { DonationSupportPopup } from "@/components/DonationSupportPopup";
 import { JsonLd } from "@/components/JsonLd";
 import { SITE_CONFIG } from "@/config/site";
 
@@ -117,6 +118,7 @@ export default function RootLayout({
         <Navbar />
         <main className="flex-grow">{children}</main>
         <Footer />
+        <DonationSupportPopup />
       </body>
     </html>
   );
