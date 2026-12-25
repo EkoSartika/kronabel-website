@@ -83,7 +83,15 @@
     },
     "production": {
       "name": "kronabel-website",
-      "workers_dev": true,
+      "workers_dev": false,
+      "observability": {
+        "logs": {
+          "enabled": true,
+          "head_sampling_rate": 1,
+          "invocation_logs": true,
+          "persist": true
+        }
+      },
       "services": [
         {
           "binding": "WORKER_SELF_REFERENCE",

@@ -26,27 +26,19 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Pre-flight Production config completeness guard (Fail-Closed)
-        run: |
-          node -e '
-            const fs = require("node:fs");
-            const cfg = JSON.parse(fs.readFileSync("wrangler.jsonc", "utf8"));
-            const prod = cfg?.env?.production;
-            if (!prod) throw new Error("env.production tidak ditemukan.");
-            if (!Array.isArray(prod.d1_databases) || !prod.d1_databases.some((d) => d.binding === "DB" && d.database_id)) {
-              throw new Error("Blocker: env.production.d1_databases (DB + database_id) belum dikonfigurasi.");
-            }
-            if (!prod.vars?.ACCESS_TEAM_DOMAIN || !prod.vars?.ACCESS_POLICY_AUD) {
-              throw new Error("Blocker: env.production.vars.ACCESS_TEAM_DOMAIN atau ACCESS_POLICY_AUD belum dikonfigurasi.");
-            }
-            console.log("Pre-flight konfigurasi env.production lengkap.");
-          '
-
       - name: Setup Node.js 22 LTS
         uses: actions/setup-node@v4
         with:
           node-version: "22"
           cache: "npm"
+
+      - name: Pre-flight Production config completeness guard (Fail-Closed & Anti-Preview)
+        env:
+          CONFIRM_PRODUCTION: ${{ inputs.confirm_production }}
+        run: |
+          # Wajib memvalidasi wrangler.jsonc (d1_databases, ACCESS_POLICY_AUD, ACCESS_TEAM_DOMAIN,
+          # workers_dev=false, routes kronabel.my.id, observability, serta penolakan ID Preview).
+          node scripts/validate-production-config.mjs --stage=preflight
 
       - name: Install dependencies (clean lockfile)
         run: npm ci
@@ -67,12 +59,9 @@ jobs:
 
       - name: Deploy Production Worker
         env:
+          CONFIRM_PRODUCTION: ${{ inputs.confirm_production }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
-          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
-            echo "::error::CLOUDFLARE_API_TOKEN dan CLOUDFLARE_ACCOUNT_ID wajib disetel pada GitHub Repository Secrets."
-            exit 1
-          fi
-
+          node scripts/validate-production-config.mjs --stage=deploy
           npx wrangler deploy --env production
