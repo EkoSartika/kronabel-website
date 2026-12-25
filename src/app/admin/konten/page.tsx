@@ -2,12 +2,10 @@
 
 import React, { useState, useEffect } from "react";
 import {
-  FileText,
   Save,
   CheckCircle2,
   AlertCircle,
   Eye,
-  RefreshCw,
   Home,
   Info,
   BookOpen,
@@ -16,12 +14,13 @@ import {
   MessageSquare,
   Heart,
   Settings,
-  Sparkles,
 } from "lucide-react";
 import { SITE_CONFIG } from "@/config/site";
 import { adminFetch } from "@/lib/auth/admin-fetch";
 import { ChangelogCmsEditor } from "@/components/admin/ChangelogCmsEditor";
+import { FooterCmsEditor } from "@/components/admin/FooterCmsEditor";
 import { GuideCmsEditor } from "@/components/admin/GuideCmsEditor";
+import { HomeCmsEditor, type HomeSectionStates } from "@/components/admin/HomeCmsEditor";
 import {
   DEFAULT_ABOUT_CONTENT,
   DEFAULT_CHANGELOG_CONTENT,
@@ -36,6 +35,25 @@ import {
   type ChangelogCmsContent,
   type GuideCmsContent,
 } from "@/lib/cms/structured-content";
+import {
+  DEFAULT_FOOTER_CONTENT,
+  DEFAULT_HOME_ADVANTAGES_CONTENT,
+  DEFAULT_HOME_CTA_BOTTOM_CONTENT,
+  DEFAULT_HOME_FAQ_CONTENT,
+  DEFAULT_HOME_FEATURES_CONTENT,
+  DEFAULT_HOME_HERO_CONTENT,
+  DEFAULT_HOME_REQUIREMENTS_CONTENT,
+  DEFAULT_HOME_STEPS_CONTENT,
+  sanitizeFooterContent,
+  sanitizeHomeAdvantagesContent,
+  sanitizeHomeCtaBottomContent,
+  sanitizeHomeFaqContent,
+  sanitizeHomeFeaturesContent,
+  sanitizeHomeHeroContent,
+  sanitizeHomeRequirementsContent,
+  sanitizeHomeStepsContent,
+  type FooterCmsContent,
+} from "@/lib/cms/home-footer-content";
 
 interface SectionContent {
   key: string;
@@ -56,23 +74,15 @@ export default function AdminContentPage() {
   const [alert, setAlert] = useState<{ type: "success" | "error"; message: string } | null>(null);
 
   // Default content states initialized with current production data
-  const [homeHero, setHomeHero] = useState({
-    heading: SITE_CONFIG.brandName,
-    tagline: `“${SITE_CONFIG.tagline}”`,
-    description: SITE_CONFIG.description,
-    ctaDownloadText: `Unduh Gratis (v${SITE_CONFIG.release.latestVersion})`,
-    ctaSupportText: "Dukung Pengembang",
-    previewImage: "/images/screenshot_real_compact.png",
-    status: "published" as "published" | "draft",
-  });
-
-  const [homeCta, setHomeCta] = useState({
-    title: `Mulai Gunakan ${SITE_CONFIG.brandName} Hari Ini`,
-    description: "Tingkatkan ketepatan jam pelajaran di sekolah Anda dengan aplikasi bel otomatis yang handal, elegan, dan mudah dikelola.",
-    primaryButtonText: "Buka Halaman Unduh",
-    secondaryButtonText: "Pelajari Panduan",
-    status: "published" as "published" | "draft",
-  });
+  const [homeSections, setHomeSections] = useState<HomeSectionStates>(() => ({
+    hero: { data: DEFAULT_HOME_HERO_CONTENT, status: "published" },
+    advantages: { data: DEFAULT_HOME_ADVANTAGES_CONTENT, status: "published" },
+    features: { data: DEFAULT_HOME_FEATURES_CONTENT, status: "published" },
+    steps: { data: DEFAULT_HOME_STEPS_CONTENT, status: "published" },
+    requirements: { data: DEFAULT_HOME_REQUIREMENTS_CONTENT, status: "published" },
+    faq: { data: DEFAULT_HOME_FAQ_CONTENT, status: "published" },
+    ctaBottom: { data: DEFAULT_HOME_CTA_BOTTOM_CONTENT, status: "published" },
+  }));
 
   const [aboutIntro, setAboutIntro] = useState({
     ...DEFAULT_ABOUT_CONTENT,
@@ -105,14 +115,10 @@ export default function AdminContentPage() {
     status: "published" as "published" | "draft",
   });
 
-  const [footerContent, setFooterContent] = useState({
-    brandName: SITE_CONFIG.brandName,
-    brandSubtitle: SITE_CONFIG.brandSubtitle,
-    copyrightText: `© 2026 ${SITE_CONFIG.brandName}. Semua hak dilindungi.`,
-    status: "published" as "published" | "draft",
-  });
+  const [footerContent, setFooterContent] = useState<FooterCmsContent>(() => DEFAULT_FOOTER_CONTENT);
+  const [footerStatus, setFooterStatus] = useState<"published" | "draft">("published");
 
-  // Muat konten tersimpan dari Supabase jika tersedia
+  // Muat konten tersimpan dari Cloudflare D1 jika tersedia
   useEffect(() => {
     async function loadSavedContents() {
       setLoading(true);
@@ -124,9 +130,40 @@ export default function AdminContentPage() {
 
           contents.forEach((item) => {
             if (item.key === "home.hero") {
-              setHomeHero((prev) => ({ ...prev, ...item.content, status: item.status }));
+              setHomeSections((prev) => ({
+                ...prev,
+                hero: { data: sanitizeHomeHeroContent(item.content), status: item.status },
+              }));
+            } else if (item.key === "home.advantages") {
+              setHomeSections((prev) => ({
+                ...prev,
+                advantages: { data: sanitizeHomeAdvantagesContent(item.content), status: item.status },
+              }));
+            } else if (item.key === "home.features") {
+              setHomeSections((prev) => ({
+                ...prev,
+                features: { data: sanitizeHomeFeaturesContent(item.content), status: item.status },
+              }));
+            } else if (item.key === "home.steps") {
+              setHomeSections((prev) => ({
+                ...prev,
+                steps: { data: sanitizeHomeStepsContent(item.content), status: item.status },
+              }));
+            } else if (item.key === "home.requirements") {
+              setHomeSections((prev) => ({
+                ...prev,
+                requirements: { data: sanitizeHomeRequirementsContent(item.content), status: item.status },
+              }));
+            } else if (item.key === "home.faq") {
+              setHomeSections((prev) => ({
+                ...prev,
+                faq: { data: sanitizeHomeFaqContent(item.content), status: item.status },
+              }));
             } else if (item.key === "home.cta_bottom") {
-              setHomeCta((prev) => ({ ...prev, ...item.content, status: item.status }));
+              setHomeSections((prev) => ({
+                ...prev,
+                ctaBottom: { data: sanitizeHomeCtaBottomContent(item.content), status: item.status },
+              }));
             } else if (item.key === "about.intro") {
               setAboutIntro({ ...sanitizeAboutContent(item.content), status: item.status });
             } else if (item.key === "guide.header") {
@@ -142,7 +179,8 @@ export default function AdminContentPage() {
             } else if (item.key === "support.intro") {
               setSupportContent((prev) => ({ ...prev, ...item.content, status: item.status }));
             } else if (item.key === "footer.general") {
-              setFooterContent((prev) => ({ ...prev, ...item.content, status: item.status }));
+              setFooterContent(sanitizeFooterContent(item.content));
+              setFooterStatus(item.status);
             }
           });
         }
@@ -206,7 +244,7 @@ export default function AdminContentPage() {
     { id: "unduh", label: "Unduh", icon: Download },
     { id: "saran", label: "Saran", icon: MessageSquare },
     { id: "dukungan", label: "Dukungan", icon: Heart },
-    { id: "footer", label: "Footer & Merek", icon: Settings },
+    { id: "footer", label: "Footer", icon: Settings },
   ] as const;
 
   return (
@@ -279,161 +317,16 @@ export default function AdminContentPage() {
         {/* TAB 1: BERANDA                                                        */}
         {/* ===================================================================== */}
         {activeTab === "beranda" && (
-          <div className="space-y-6">
-            {/* Bagian Hero */}
-            <div className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-sm space-y-5">
-              <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-                <div>
-                  <h2 className="text-lg font-bold text-slate-900">1. Hero Section (Header Utama)</h2>
-                  <p className="text-xs text-slate-500">Teks pembuka dan gambar pratinjau antarmuka beranda</p>
-                </div>
-                <div className="flex items-center gap-3">
-                  <select
-                    value={homeHero.status}
-                    onChange={(e) =>
-                      setHomeHero({ ...homeHero, status: e.target.value as any })
-                    }
-                    className="text-xs font-bold px-3 py-1.5 rounded-lg border border-slate-200 bg-slate-50 text-slate-700"
-                  >
-                    <option value="published">Published</option>
-                    <option value="draft">Draft</option>
-                  </select>
-                  <button
-                    onClick={() =>
-                      saveContent(
-                        "home.hero",
-                        "beranda",
-                        "hero",
-                        "Hero Section Beranda",
-                        homeHero,
-                        homeHero.status
-                      )
-                    }
-                    disabled={savingKey === "home.hero"}
-                    className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-forest-900 hover:bg-forest-800 text-white font-bold text-xs shadow-sm transition-all"
-                  >
-                    <Save className="w-3.5 h-3.5" />
-                    <span>{savingKey === "home.hero" ? "Menyimpan..." : "Simpan Hero"}</span>
-                  </button>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="space-y-1.5">
-                  <label className="text-xs font-bold text-slate-700 block">Judul Aplikasi</label>
-                  <input
-                    type="text"
-                    value={homeHero.heading}
-                    onChange={(e) => setHomeHero({ ...homeHero, heading: e.target.value })}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-emerald-700 focus:outline-none"
-                  />
-                </div>
-
-                <div className="space-y-1.5">
-                  <label className="text-xs font-bold text-slate-700 block">Tagline</label>
-                  <input
-                    type="text"
-                    value={homeHero.tagline}
-                    onChange={(e) => setHomeHero({ ...homeHero, tagline: e.target.value })}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-emerald-700 focus:outline-none"
-                  />
-                </div>
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="text-xs font-bold text-slate-700 block">Deskripsi Pembuka</label>
-                <textarea
-                  rows={3}
-                  value={homeHero.description}
-                  onChange={(e) => setHomeHero({ ...homeHero, description: e.target.value })}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-emerald-700 focus:outline-none leading-relaxed"
-                />
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div className="space-y-1.5">
-                  <label className="text-xs font-bold text-slate-700 block">Teks Tombol Unduh</label>
-                  <input
-                    type="text"
-                    value={homeHero.ctaDownloadText}
-                    onChange={(e) => setHomeHero({ ...homeHero, ctaDownloadText: e.target.value })}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-emerald-700 focus:outline-none"
-                  />
-                </div>
-
-                <div className="space-y-1.5">
-                  <label className="text-xs font-bold text-slate-700 block">Teks Tombol Dukungan</label>
-                  <input
-                    type="text"
-                    value={homeHero.ctaSupportText}
-                    onChange={(e) => setHomeHero({ ...homeHero, ctaSupportText: e.target.value })}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-emerald-700 focus:outline-none"
-                  />
-                </div>
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="text-xs font-bold text-slate-700 block">URL Gambar Screenshot Hero</label>
-                <input
-                  type="text"
-                  value={homeHero.previewImage}
-                  onChange={(e) => setHomeHero({ ...homeHero, previewImage: e.target.value })}
-                  placeholder="/images/screenshot_real_compact.png"
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-mono focus:ring-2 focus:ring-emerald-700 focus:outline-none"
-                />
-                <p className="text-[11px] text-slate-500">
-                  Gunakan path aset lokal di <code>public/images</code> (misal: <code>/images/screenshot_real_compact.png</code>).
-                </p>
-              </div>
-            </div>
-
-            {/* Bagian Bottom CTA */}
-            <div className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-sm space-y-5">
-              <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-                <div>
-                  <h2 className="text-lg font-bold text-slate-900">2. Bagian Ajakan Mengunduh (Bottom CTA)</h2>
-                  <p className="text-xs text-slate-500">Banner penutup di bagian paling bawah beranda</p>
-                </div>
-                <button
-                  onClick={() =>
-                    saveContent(
-                      "home.cta_bottom",
-                      "beranda",
-                      "cta_bottom",
-                      "CTA Bawah Beranda",
-                      homeCta,
-                      homeCta.status
-                    )
-                  }
-                  disabled={savingKey === "home.cta_bottom"}
-                  className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-forest-900 hover:bg-forest-800 text-white font-bold text-xs shadow-sm transition-all"
-                >
-                  <Save className="w-3.5 h-3.5" />
-                  <span>{savingKey === "home.cta_bottom" ? "Menyimpan..." : "Simpan CTA"}</span>
-                </button>
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="text-xs font-bold text-slate-700 block">Judul CTA</label>
-                <input
-                  type="text"
-                  value={homeCta.title}
-                  onChange={(e) => setHomeCta({ ...homeCta, title: e.target.value })}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-emerald-700 focus:outline-none"
-                />
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="text-xs font-bold text-slate-700 block">Deskripsi CTA</label>
-                <textarea
-                  rows={2}
-                  value={homeCta.description}
-                  onChange={(e) => setHomeCta({ ...homeCta, description: e.target.value })}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-emerald-700 focus:outline-none leading-relaxed"
-                />
-              </div>
-            </div>
-          </div>
+          <HomeCmsEditor
+            sections={homeSections}
+            savingKey={savingKey}
+            onChangeSection={(key, next) =>
+              setHomeSections((prev) => ({ ...prev, [key]: next }))
+            }
+            onSaveSection={(key, section, title, content, status) =>
+              saveContent(key, "beranda", section, title, content, status)
+            }
+          />
         )}
 
         {/* ===================================================================== */}
@@ -937,72 +830,26 @@ export default function AdminContentPage() {
         )}
 
         {/* ===================================================================== */}
-        {/* TAB 7: FOOTER & MEREK                                                 */}
+        {/* TAB 8: FOOTER                                                         */}
         {/* ===================================================================== */}
         {activeTab === "footer" && (
-          <div className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-sm space-y-5">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-              <div>
-                <h2 className="text-lg font-bold text-slate-900">Footer & Identitas Merek</h2>
-                <p className="text-xs text-slate-500">Nama merek, tagline, dan copyright bawah situs</p>
-              </div>
-              <button
-                onClick={() =>
-                  saveContent(
-                    "footer.general",
-                    "footer",
-                    "general",
-                    "Footer & Identitas Merek",
-                    footerContent,
-                    footerContent.status
-                  )
-                }
-                disabled={savingKey === "footer.general"}
-                className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-forest-900 hover:bg-forest-800 text-white font-bold text-xs shadow-sm transition-all"
-              >
-                <Save className="w-3.5 h-3.5" />
-                <span>{savingKey === "footer.general" ? "Menyimpan..." : "Simpan Footer"}</span>
-              </button>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="space-y-1.5">
-                <label className="text-xs font-bold text-slate-700 block">Nama Merek Website</label>
-                <input
-                  type="text"
-                  value={footerContent.brandName}
-                  onChange={(e) =>
-                    setFooterContent({ ...footerContent, brandName: e.target.value })
-                  }
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-emerald-700 focus:outline-none"
-                />
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="text-xs font-bold text-slate-700 block">Sub-tagline Merek</label>
-                <input
-                  type="text"
-                  value={footerContent.brandSubtitle}
-                  onChange={(e) =>
-                    setFooterContent({ ...footerContent, brandSubtitle: e.target.value })
-                  }
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-emerald-700 focus:outline-none"
-                />
-              </div>
-            </div>
-
-            <div className="space-y-1.5">
-              <label className="text-xs font-bold text-slate-700 block">Teks Hak Cipta (Copyright)</label>
-              <input
-                type="text"
-                value={footerContent.copyrightText}
-                onChange={(e) =>
-                  setFooterContent({ ...footerContent, copyrightText: e.target.value })
-                }
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-emerald-700 focus:outline-none"
-              />
-            </div>
-          </div>
+          <FooterCmsEditor
+            value={footerContent}
+            status={footerStatus}
+            saving={savingKey === "footer.general"}
+            onChange={setFooterContent}
+            onStatusChange={setFooterStatus}
+            onSave={() =>
+              saveContent(
+                "footer.general",
+                "footer",
+                "general",
+                "Footer Website",
+                footerContent as unknown as Record<string, unknown>,
+                footerStatus
+              )
+            }
+          />
         )}
       </div>
     </div>

@@ -49,6 +49,24 @@ const {
   validateAndSanitizeCmsPayload,
 } = await import("../src/lib/cms/structured-content.ts");
 const { SITE_CONFIG } = await import("../src/config/site.ts");
+const {
+  DEFAULT_FOOTER_CONTENT,
+  DEFAULT_HOME_ADVANTAGES_CONTENT,
+  DEFAULT_HOME_CTA_BOTTOM_CONTENT,
+  DEFAULT_HOME_FAQ_CONTENT,
+  DEFAULT_HOME_FEATURES_CONTENT,
+  DEFAULT_HOME_HERO_CONTENT,
+  DEFAULT_HOME_REQUIREMENTS_CONTENT,
+  DEFAULT_HOME_STEPS_CONTENT,
+  sanitizeFooterContent,
+  sanitizeHomeAdvantagesContent,
+  sanitizeHomeCtaBottomContent,
+  sanitizeHomeFaqContent,
+  sanitizeHomeFeaturesContent,
+  sanitizeHomeHeroContent,
+  sanitizeHomeRequirementsContent,
+  sanitizeHomeStepsContent,
+} = await import("../src/lib/cms/home-footer-content.ts");
 const { getPublicPageContent } = await import("../src/lib/cms/public-content.ts");
 const {
   listContentHistory,
@@ -328,7 +346,7 @@ test("Navigasi Publik, Urutan Tab CMS, Editor Saran, dan Sidebar Admin", () => {
     "Unduh",
     "Saran",
     "Dukungan",
-    "Footer & Merek",
+    "Footer",
   ]);
   assert.match(kontenCode, /"feedback\.intro"/);
 
@@ -364,4 +382,126 @@ test("Navigasi Publik, Urutan Tab CMS, Editor Saran, dan Sidebar Admin", () => {
   assert.match(feedbackFormCode, /max-w-\[1200px\]/);
   assert.match(feedbackFormCode, /\/api\/feedback/);
   assert.match(feedbackFormCode, /cms\.privacyNote/);
+});
+
+test("Upgrade CMS Beranda Lengkap (7 section) & Footer CMS Roundtrip + Fallback + Validasi", async () => {
+  // 1. Kompatibilitas data lama (parsial) -> fallback aman tanpa kehilangan nilai tersimpan
+  const legacyHero = sanitizeHomeHeroContent({
+    heading: "KRONABEL Sekolah",
+    tagline: "Bel Sekolah Presisi",
+    previewImage: "/images/screenshot_real_compact.png",
+  });
+  assert.equal(legacyHero.heading, "KRONABEL Sekolah");
+  assert.equal(legacyHero.subheadline, DEFAULT_HOME_HERO_CONTENT.subheadline);
+  assert.equal(legacyHero.badgeTopRight, DEFAULT_HOME_HERO_CONTENT.badgeTopRight);
+
+  const legacyCta = sanitizeHomeCtaBottomContent({
+    title: "CTA Tersimpan",
+    description: "Deskripsi lama",
+  });
+  assert.equal(legacyCta.enabled, false, "CTA Bawah lama tanpa enabled wajib tetap nonaktif");
+  assert.equal(legacyCta.title, "CTA Tersimpan");
+
+  const legacyFooter = sanitizeFooterContent({
+    brandName: "KRONABEL",
+    brandSubtitle: "Tagline Lama",
+    copyrightText: "© 2026 KRONABEL",
+  });
+  assert.equal(legacyFooter.logoUrl, "/logo-kronabel.png");
+  assert.equal(legacyFooter.appImageUrl, "/images/screenshot_real_compact.png");
+  assert.equal(legacyFooter.navLinks.length, DEFAULT_FOOTER_CONTENT.navLinks.length);
+  assert.equal(legacyFooter.saweriaUrl, DEFAULT_FOOTER_CONTENT.saweriaUrl);
+
+  // 2. Validasi menolak input berbahaya / kosong
+  assert.throws(
+    () => validateAndSanitizeCmsPayload("home.hero", { heading: "KRONABEL", previewImage: "https://evil.invalid/x.png" }),
+    /INVALID_INPUT/
+  );
+  assert.throws(
+    () => validateAndSanitizeCmsPayload("home.advantages", { title: "Keunggulan", items: [{ title: "" }] }),
+    /INVALID_INPUT/
+  );
+  assert.throws(
+    () => validateAndSanitizeCmsPayload("home.requirements", { title: "Spek", items: [{ label: "RAM", value: "" }] }),
+    /INVALID_INPUT/
+  );
+  assert.throws(
+    () => validateAndSanitizeCmsPayload("home.faq", { title: "FAQ", items: [{ q: "Tanya?", a: "" }] }),
+    /INVALID_INPUT/
+  );
+  assert.throws(
+    () =>
+      validateAndSanitizeCmsPayload("footer.general", {
+        brandName: "KRONABEL",
+        copyrightText: "© 2026",
+        saweriaUrl: "http://saweria.co/insecure",
+      }),
+    /INVALID_INPUT/
+  );
+  assert.throws(
+    () =>
+      validateAndSanitizeCmsPayload("footer.general", {
+        brandName: "KRONABEL",
+        copyrightText: "© 2026",
+        navLinks: [{ name: "XSS", href: "javascript:alert(1)" }],
+      }),
+    /INVALID_INPUT/
+  );
+
+  // 3. Roundtrip D1 seluruh 7 key Beranda + Footer
+  const { db, sqlite } = createTestD1Adapter();
+  try {
+    sqlite.exec(
+      "INSERT INTO admin_users (id, email, username, password_hash, password_salt, role) VALUES ('editor-hf', 'editor-hf@example.invalid', 'editor_hf', 'h', 's', 'editor');"
+    );
+
+    const payloads = [
+      ["home.hero", "hero", validateAndSanitizeCmsPayload("home.hero", { ...DEFAULT_HOME_HERO_CONTENT, subheadline: "Subjudul Hero CMS", badgeTopRight: "Ringkas CMS" })],
+      ["home.advantages", "advantages", validateAndSanitizeCmsPayload("home.advantages", { ...DEFAULT_HOME_ADVANTAGES_CONTENT, title: "Keunggulan CMS", items: [...DEFAULT_HOME_ADVANTAGES_CONTENT.items, { icon: "check", tone: "gold", title: "Mudah Dipakai", description: "Cocok untuk tata usaha." }] })],
+      ["home.features", "features", validateAndSanitizeCmsPayload("home.features", { ...DEFAULT_HOME_FEATURES_CONTENT, title: "Fitur CMS", items: DEFAULT_HOME_FEATURES_CONTENT.items.slice(0, 3) })],
+      ["home.steps", "steps", validateAndSanitizeCmsPayload("home.steps", { ...DEFAULT_HOME_STEPS_CONTENT, title: "3 Langkah CMS", items: [{ title: "Langkah A", description: "Desc A" }] })],
+      ["home.requirements", "requirements", validateAndSanitizeCmsPayload("home.requirements", { ...DEFAULT_HOME_REQUIREMENTS_CONTENT, title: "Spek CMS", items: [{ label: "OS", value: "Windows 11", note: "64-bit" }] })],
+      ["home.faq", "faq", validateAndSanitizeCmsPayload("home.faq", { ...DEFAULT_HOME_FAQ_CONTENT, title: "FAQ CMS", items: [{ q: "Pertanyaan CMS?", a: "Jawaban CMS lengkap." }] })],
+      ["home.cta_bottom", "cta_bottom", validateAndSanitizeCmsPayload("home.cta_bottom", { ...DEFAULT_HOME_CTA_BOTTOM_CONTENT, enabled: true, title: "CTA Aktif CMS" })],
+      ["footer.general", "footer", validateAndSanitizeCmsPayload("footer.general", { ...DEFAULT_FOOTER_CONTENT, brandName: "KRONABEL EDU", navTitle: "Menu Footer CMS", navLinks: [{ name: "Beranda", href: "/" }, { name: "Saran", href: "/masukan" }], copyrightText: "© 2026 KRONABEL EDU." })],
+    ];
+
+    for (const [key, section, content] of payloads) {
+      await saveSiteContentWithHistory(db, "editor-hf", "editor", {
+        key,
+        page: key === "footer.general" ? "footer" : "beranda",
+        section,
+        title: `Judul ${key}`,
+        content,
+        status: "published",
+      });
+    }
+
+    assert.equal(sanitizeHomeHeroContent(await getPublicPageContent("home.hero", DEFAULT_HOME_HERO_CONTENT, { db })).subheadline, "Subjudul Hero CMS");
+    assert.equal(sanitizeHomeAdvantagesContent(await getPublicPageContent("home.advantages", DEFAULT_HOME_ADVANTAGES_CONTENT, { db })).items.length, 5);
+    assert.equal(sanitizeHomeFeaturesContent(await getPublicPageContent("home.features", DEFAULT_HOME_FEATURES_CONTENT, { db })).items.length, 3);
+    assert.equal(sanitizeHomeStepsContent(await getPublicPageContent("home.steps", DEFAULT_HOME_STEPS_CONTENT, { db })).items.length, 1);
+    assert.equal(sanitizeHomeRequirementsContent(await getPublicPageContent("home.requirements", DEFAULT_HOME_REQUIREMENTS_CONTENT, { db })).items[0].value, "Windows 11");
+    assert.equal(sanitizeHomeFaqContent(await getPublicPageContent("home.faq", DEFAULT_HOME_FAQ_CONTENT, { db })).items[0].q, "Pertanyaan CMS?");
+    assert.equal(sanitizeHomeCtaBottomContent(await getPublicPageContent("home.cta_bottom", DEFAULT_HOME_CTA_BOTTOM_CONTENT, { db })).enabled, true);
+    const loadedFooter = sanitizeFooterContent(await getPublicPageContent("footer.general", DEFAULT_FOOTER_CONTENT, { db }));
+    assert.equal(loadedFooter.brandName, "KRONABEL EDU");
+    assert.equal(loadedFooter.navLinks.length, 2);
+
+    // 4. Kontrak Integrasi SSR page.tsx, layout.tsx, Footer.tsx & Editor komponen
+    const homeCode = fs.readFileSync(path.join(projectRoot, "src/app/page.tsx"), "utf8");
+    for (const key of ["home.hero", "home.advantages", "home.features", "home.steps", "home.requirements", "home.faq", "home.cta_bottom"]) {
+      assert.match(homeCode, new RegExp(`"${key}"`));
+    }
+    const layoutCode = fs.readFileSync(path.join(projectRoot, "src/app/layout.tsx"), "utf8");
+    assert.match(layoutCode, /"footer\.general"/);
+    assert.match(layoutCode, /<Footer content=\{footerContent\} \/>/);
+    const footerCode = fs.readFileSync(path.join(projectRoot, "src/components/Footer.tsx"), "utf8");
+    assert.match(footerCode, /cms\.navTitle/);
+    assert.match(footerCode, /cms\.saweriaUrl/);
+    assert.ok(fs.existsSync(path.join(projectRoot, "src/components/admin/HomeCmsEditor.tsx")));
+    assert.ok(fs.existsSync(path.join(projectRoot, "src/components/admin/FooterCmsEditor.tsx")));
+  } finally {
+    sqlite.close();
+  }
 });

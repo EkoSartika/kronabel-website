@@ -6,6 +6,11 @@ import { Footer } from "@/components/Footer";
 import { DonationSupportPopup } from "@/components/DonationSupportPopup";
 import { JsonLd } from "@/components/JsonLd";
 import { SITE_CONFIG } from "@/config/site";
+import { getPublicPageContent } from "@/lib/cms/public-content";
+import {
+  DEFAULT_FOOTER_CONTENT,
+  sanitizeFooterContent,
+} from "@/lib/cms/home-footer-content";
 
 const inter = Inter({
   subsets: ["latin"],
@@ -98,11 +103,14 @@ export const metadata: Metadata = {
   },
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const rawFooter = await getPublicPageContent("footer.general", DEFAULT_FOOTER_CONTENT);
+  const footerContent = sanitizeFooterContent(rawFooter);
+
   return (
     <html lang="id" className={`scroll-smooth ${inter.variable}`}>
       <head>
@@ -117,7 +125,7 @@ export default function RootLayout({
       <body className="min-h-screen bg-ivory-50 text-slate-800 antialiased flex flex-col justify-between selection:bg-gold-200 selection:text-gold-900">
         <Navbar />
         <main className="flex-grow">{children}</main>
-        <Footer />
+        <Footer content={footerContent} />
         <DonationSupportPopup />
       </body>
     </html>

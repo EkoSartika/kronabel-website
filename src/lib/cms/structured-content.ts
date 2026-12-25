@@ -1,4 +1,5 @@
 import { SITE_CONFIG } from "@/config/site";
+import { validateAndSanitizeHomeFooterPayload } from "@/lib/cms/home-footer-content";
 
 const SAFE_STATIC_IMAGE_PATH_REGEX = /^\/[a-zA-Z0-9/_-]+\.(?:png|jpg|jpeg|webp)$/i;
 const SAFE_MEDIA_ROUTE_REGEX = /^\/api\/media\/[a-zA-Z0-9._-]+$/;
@@ -919,6 +920,11 @@ export function validateAndSanitizeCmsPayload(
       }
     }
     return sanitizeGuideContent(content) as unknown as Record<string, unknown>;
+  }
+
+  const homeFooterSanitized = validateAndSanitizeHomeFooterPayload(key, content);
+  if (homeFooterSanitized !== null) {
+    return homeFooterSanitized;
   }
 
   return content;
