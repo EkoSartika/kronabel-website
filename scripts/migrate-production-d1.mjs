@@ -2087,9 +2087,28 @@ function readTargetCountsViaDriver(driver) {
 export function verifyPostImportIntegrityViaDriver(driver, validated, beforeRows) {
   const counts = readTargetCountsViaDriver(driver);
   const fkCheck = driver.queryJson("PRAGMA foreign_key_check;");
-  const fkErrors = Array.isArray(fkCheck?.[0]?.results) ? fkCheck[0].results.length : 0;
-  const intRes = driver.queryJson("PRAGMA integrity_check;");
-  const integrityOk = intRes?.[0]?.results?.[0]?.integrity_check === "ok";
+  const fkCheckOk = Array.isArray(fkCheck) && fkCheck[0]?.success !== false && Array.isArray(fkCheck?.[0]?.results);
+  const fkErrors = fkCheckOk ? fkCheck[0].results.length : 0;
+
+  const isRemoteD1Driver = driver?.kind === "wrangler-remote-d1";
+  let integrityCheckMode = "sqlite-pragma-integrity-check";
+  let integrityCheckExecuted = false;
+  let integrityOk = false;
+  let remoteIntegrityNote = null;
+
+  if (isRemoteD1Driver) {
+    // Cloudflare D1 HTTP API menolak PRAGMA integrity_check (SQLITE_AUTH [code: 7500]);
+    // jangan pernah mengirimnya ke API remote dan jangan mengklaim integrity_check remote lulus.
+    integrityCheckMode = "d1-remote-pragma-unsupported";
+    integrityCheckExecuted = false;
+    integrityOk = null;
+    remoteIntegrityNote =
+      "PRAGMA integrity_check tidak didukung oleh Cloudflare D1 remote API (SQLITE_AUTH [code: 7500]); verifikasi remote mengandalkan PRAGMA foreign_key_check serta pemeriksaan penuh baris, kolom, dan nilai hasil impor.";
+  } else {
+    const intRes = driver.queryJson("PRAGMA integrity_check;");
+    integrityCheckExecuted = true;
+    integrityOk = intRes?.[0]?.results?.[0]?.integrity_check === "ok";
+  }
 
   const afterRows = captureAllTableRows(driver);
   const canonicalBlockers = [];
@@ -2277,6 +2296,117 @@ export function verifyPostImportIntegrityViaDriver(driver, validated, beforeRows
     });
   }
 
+  // 4b. Verifikasi seluruh baris & kolom site_settings, content_history, & feedback hasil impor
+  const settingMismatches = [];
+  for (const expectedSt of validated.siteSettings) {
+    const liveSt = afterRows.siteSettings.find((s) => s.key === expectedSt.key);
+    if (!liveSt) {
+      settingMismatches.push({ key: expectedSt.key, reason: "MISSING", differingColumns: [] });
+      continue;
+    }
+    const diffCols = [];
+    const expectedUpdatedBy =
+      expectedSt.updated_by && bundleAdminIdSet.has(expectedSt.updated_by)
+        ? expectedSt.updated_by
+        : null;
+    if ((expectedSt.description ?? null) !== (liveSt.description ?? null)) diffCols.push({ column: "description" });
+    if (Number(expectedSt.is_public) !== Number(liveSt.is_public)) diffCols.push({ column: "is_public" });
+    if (expectedSt.updated_at !== liveSt.updated_at) diffCols.push({ column: "updated_at" });
+    if ((expectedUpdatedBy ?? null) !== (liveSt.updated_by ?? null)) diffCols.push({ column: "updated_by" });
+    try {
+      const expJson = JSON.parse(expectedSt.valueJson);
+      const actJson = JSON.parse(liveSt.value || "");
+      if (!deepJsonEqual(expJson, actJson)) diffCols.push({ column: "value" });
+    } catch {
+      diffCols.push({ column: "value" });
+    }
+    if (diffCols.length > 0) {
+      settingMismatches.push({ key: expectedSt.key, reason: "COLUMN_CONFLICT", differingColumns: diffCols });
+    }
+  }
+  if (settingMismatches.length > 0) {
+    canonicalBlockers.push({
+      target: "site_settings",
+      reason: "NON_CANONICAL_SETTING_CONFLICT",
+      mismatches: settingMismatches,
+      manualAction: `Konfigurasi site_settings tidak cocok pada [${settingMismatches
+        .map((m) => `${m.key}[${(m.differingColumns || []).map((d) => d.column).join(",") || m.reason}]`)
+        .join("; ")}].`,
+    });
+  }
+
+  const historyMismatches = [];
+  for (const expectedCh of validated.contentHistory) {
+    const liveCh = afterRows.contentHistory.find((h) => h.id === expectedCh.id);
+    if (!liveCh) {
+      historyMismatches.push({ id: expectedCh.id, reason: "MISSING", differingColumns: [] });
+      continue;
+    }
+    const diffCols = [];
+    const expectedChangedBy =
+      expectedCh.changed_by && bundleAdminIdSet.has(expectedCh.changed_by)
+        ? expectedCh.changed_by
+        : null;
+    if (expectedCh.content_key !== liveCh.content_key) diffCols.push({ column: "content_key" });
+    if (expectedCh.page !== liveCh.page) diffCols.push({ column: "page" });
+    if (expectedCh.section !== liveCh.section) diffCols.push({ column: "section" });
+    if (expectedCh.status !== liveCh.status) diffCols.push({ column: "status" });
+    if (expectedCh.created_at !== liveCh.created_at) diffCols.push({ column: "created_at" });
+    if ((expectedChangedBy ?? null) !== (liveCh.changed_by ?? null)) diffCols.push({ column: "changed_by" });
+    try {
+      const expJson = JSON.parse(expectedCh.contentJson);
+      const actJson = JSON.parse(liveCh.content || "");
+      if (!deepJsonEqual(expJson, actJson)) diffCols.push({ column: "content" });
+    } catch {
+      diffCols.push({ column: "content" });
+    }
+    if (diffCols.length > 0) {
+      historyMismatches.push({ id: expectedCh.id, reason: "COLUMN_CONFLICT", differingColumns: diffCols });
+    }
+  }
+  if (historyMismatches.length > 0) {
+    canonicalBlockers.push({
+      target: "content_history",
+      reason: "HISTORY_ROW_MISMATCH",
+      mismatches: historyMismatches,
+      manualAction: `Baris content_history tidak cocok untuk ID [${historyMismatches.map((h) => h.id).join(", ")}].`,
+    });
+  }
+
+  const feedbackMismatches = [];
+  for (const expectedFb of validated.feedbackRows) {
+    const liveFb = afterRows.feedback.find((f) => f.id === expectedFb.id);
+    if (!liveFb) {
+      feedbackMismatches.push({ id: expectedFb.id, reason: "MISSING", differingColumns: [] });
+      continue;
+    }
+    const diffCols = [];
+    for (const [col, expVal, actVal] of [
+      ["name", expectedFb.name ?? null, liveFb.name ?? null],
+      ["email", expectedFb.email ?? null, liveFb.email ?? null],
+      ["category", expectedFb.category, liveFb.category],
+      ["message", expectedFb.message, liveFb.message],
+      ["status", expectedFb.status, liveFb.status],
+      ["ip_hash", expectedFb.ip_hash ?? null, liveFb.ip_hash ?? null],
+      ["user_agent", expectedFb.user_agent ?? null, liveFb.user_agent ?? null],
+      ["created_at", expectedFb.created_at, liveFb.created_at],
+      ["updated_at", expectedFb.updated_at, liveFb.updated_at],
+    ]) {
+      if (expVal !== actVal) diffCols.push({ column: col });
+    }
+    if (diffCols.length > 0) {
+      feedbackMismatches.push({ id: expectedFb.id, reason: "COLUMN_CONFLICT", differingColumns: diffCols });
+    }
+  }
+  if (feedbackMismatches.length > 0) {
+    canonicalBlockers.push({
+      target: "feedback",
+      reason: "FEEDBACK_ROW_MISMATCH",
+      mismatches: feedbackMismatches,
+      manualAction: `Baris feedback tidak cocok untuk ID [${feedbackMismatches.map((f) => f.id).join(", ")}].`,
+    });
+  }
+
   // 5. R-04A: Pastikan SELURUH kolom data lama yang ada sebelum impor TIDAK berubah sama sekali
   const conflictMutations = [];
   const checkPreservedAllColumns = (tableName, pkCol, beforeList, afterList) => {
@@ -2308,15 +2438,21 @@ export function verifyPostImportIntegrityViaDriver(driver, validated, beforeRows
   checkPreservedAllColumns("feedback", "id", beforeRows.feedback, afterRows.feedback);
 
   const passed =
+    fkCheckOk &&
     fkErrors === 0 &&
-    integrityOk &&
+    (isRemoteD1Driver ? true : integrityCheckExecuted && integrityOk === true) &&
     canonicalBlockers.length === 0 &&
     conflictMutations.length === 0;
 
   return {
     counts,
+    fkCheckOk,
     fkErrors,
+    isRemoteD1Driver,
+    integrityCheckMode,
+    integrityCheckExecuted,
     integrityOk,
+    remoteIntegrityNote,
     superadminChecks,
     releaseValid,
     latestVersion: releaseJson.latestVersion ?? null,
@@ -2325,6 +2461,9 @@ export function verifyPostImportIntegrityViaDriver(driver, validated, beforeRows
     domainValid,
     siteUrl: generalJson.siteUrl ?? null,
     contentMismatches,
+    settingMismatches,
+    historyMismatches,
+    feedbackMismatches,
     conflictMutations,
     canonicalBlockers,
     passed,
@@ -2702,8 +2841,13 @@ function verifyPostExecutionConcurrentChanges(beforeCounts, completedSteps, veri
 export function sanitizeVerificationForAuditReport(verification) {
   return {
     counts: verification.counts,
+    fkCheckOk: verification.fkCheckOk !== false,
     fkErrors: verification.fkErrors,
-    integrityOk: verification.integrityOk,
+    isRemoteD1Driver: Boolean(verification.isRemoteD1Driver),
+    integrityCheckMode: verification.integrityCheckMode || "sqlite-pragma-integrity-check",
+    integrityCheckExecuted: Boolean(verification.integrityCheckExecuted),
+    integrityOk: verification.integrityOk ?? null,
+    remoteIntegrityNote: verification.remoteIntegrityNote ?? null,
     superadminChecks: (verification.superadminChecks || []).map((s) => ({
       id: s.id,
       ok: Boolean(s.ok),
@@ -3062,8 +3206,9 @@ export async function runProductionMigrationExecutor(opts, { driverOverride = nu
     ? "EXECUTE_PASS"
     : verification.conflictMutations.length > 0 ||
         verification.unexpectedConcurrentChanges.length > 0 ||
+        verification.fkCheckOk === false ||
         verification.fkErrors > 0 ||
-        !verification.integrityOk
+        (!verification.isRemoteD1Driver && verification.integrityOk !== true)
       ? "FAILED"
       : "BLOCKED";
 

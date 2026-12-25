@@ -106,6 +106,14 @@
           }
         ]
       },
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "kronabel-db",
+          "database_id": "8cf8f72c-843d-46f9-81e6-ef277b0ae9d1",
+          "migrations_dir": "d1/migrations"
+        }
+      ],
       "vars": {
         "NEXTJS_ENV": "production",
         "TRUSTED_PROXY_PLATFORM": "cloudflare"

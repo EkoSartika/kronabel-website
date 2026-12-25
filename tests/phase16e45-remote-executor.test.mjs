@@ -269,24 +269,52 @@ test("Phase 16E.4.5/16E.4.6 - Target isolation blocks Preview and missing explic
       ),
     /PREVIEW_TARGET_BLOCKED/
   );
-  assert.throws(
-    () =>
-      validateTargetIsolation(
-        parseExecutorArgs([
-          "--target",
-          "production",
-          "--env",
-          "production",
-          "--db",
-          "kronabel-db",
-          "--mode",
-          "execute",
-          "--confirm",
-          REQUIRED_EXECUTE_CONFIRMATION,
-        ])
-      ),
-    /D1_BINDING_MISSING/
-  );
+  const tmpIsolationDir = fs.mkdtempSync(path.join(os.tmpdir(), "kronabel-iso-nod1-"));
+  try {
+    const noD1Cfg = JSON.parse(fs.readFileSync(path.join(projectRoot, "wrangler.jsonc"), "utf8"));
+    delete noD1Cfg.env.production.d1_databases;
+    const noD1CfgPath = path.join(tmpIsolationDir, "wrangler.nod1.jsonc");
+    fs.writeFileSync(noD1CfgPath, JSON.stringify(noD1Cfg), "utf8");
+
+    assert.throws(
+      () =>
+        validateTargetIsolation(
+          parseExecutorArgs([
+            "--target",
+            "production",
+            "--env",
+            "production",
+            "--db",
+            "kronabel-db",
+            "--mode",
+            "execute",
+            "--confirm",
+            REQUIRED_EXECUTE_CONFIRMATION,
+            "--wrangler-config",
+            noD1CfgPath,
+          ])
+        ),
+      /D1_BINDING_MISSING/
+    );
+    assert.throws(
+      () =>
+        validateTargetIsolation(
+          parseExecutorArgs([
+            "--target",
+            "production",
+            "--env",
+            "production",
+            "--db",
+            "kronabel-db",
+            "--mode",
+            "execute",
+          ])
+        ),
+      /CONFIRM_REQUIRED/
+    );
+  } finally {
+    fs.rmSync(tmpIsolationDir, { recursive: true, force: true });
+  }
 });
 
 test("Phase 16E.4.5/16E.4.6 - Checksum mismatch, detached manifest, and invalid bundle rejected", () => {
@@ -4148,6 +4176,301 @@ test("CHK-01D MED-01 & MED-02 - Conflict PII redaction at output boundary, feedb
       assert.match(prodWorkflow, /validate-production-config\.mjs --stage=preflight/);
       assert.match(prodWorkflow, /validate-production-config\.mjs --stage=deploy/);
       assert.doesNotMatch(execSource, /\bwrangler\b.*\bdeploy\b/i);
+    }
+  } finally {
+    try {
+      fs.rmSync(tmpDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 });
+    } catch {
+      // Ignore transient Windows NTFS lock
+    }
+  }
+});
+
+test("BLCK-D1-01 Remediation - local-sqlite enforces PRAGMA integrity_check while wrangler-remote-d1 skips disallowed PRAGMA without claiming integrityOk", async () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "kronabel-blck-d1-01-"));
+  const schemaSql = fs.readFileSync(
+    path.join(projectRoot, "d1/migrations/0001_kronabel_d1_init.sql"),
+    "utf8"
+  );
+  try {
+    const { bundlePath, manifestPath } = writeBundleWithManifest(
+      path.join(tmpDir, "pkg"),
+      createSampleValidBundle({ includeHistoryAndFeedback: true })
+    );
+
+    // 1. local-sqlite: MUST execute PRAGMA integrity_check & pass with integrityOk === true
+    {
+      const dbPath = path.join(tmpDir, "local-ok.sqlite");
+      initEmptySqliteDb(dbPath);
+      const localDriver = createLocalSqliteDriver(dbPath);
+      let integrityQuerySeen = false;
+      const instrumentedLocal = {
+        ...localDriver,
+        queryJson(sql) {
+          if (/PRAGMA\s+integrity_check/i.test(sql)) {
+            integrityQuerySeen = true;
+          }
+          return localDriver.queryJson(sql);
+        },
+      };
+
+      const res = await runProductionMigrationExecutor(
+        {
+          input: bundlePath,
+          manifest: manifestPath,
+          expectedSha256: "",
+          target: "local-sqlite",
+          env: "",
+          db: "local-int-ok",
+          mode: "execute",
+          confirm: "",
+          writeFreeze: createTestWriteFreeze("local-int-ok"),
+          sqliteFile: dbPath,
+          artifactDir: path.join(tmpDir, "art-local-ok"),
+          snapshotOut: "",
+          ledgerOut: "",
+          reportOut: "",
+          wranglerConfig: path.join(projectRoot, "wrangler.jsonc"),
+          allowDetachedManifest: false,
+        },
+        { driverOverride: instrumentedLocal }
+      );
+      assert.equal(integrityQuerySeen, true);
+      assert.equal(res.status, "EXECUTE_PASS");
+      assert.equal(res.verification.isRemoteD1Driver, false);
+      assert.equal(res.verification.integrityCheckExecuted, true);
+      assert.equal(res.verification.integrityOk, true);
+      assert.equal(res.verification.integrityCheckMode, "sqlite-pragma-integrity-check");
+      localDriver.close();
+    }
+
+    // 2. local-sqlite: corrupt PRAGMA integrity_check result MUST fail closed -> status FAILED
+    {
+      const dbPath = path.join(tmpDir, "local-bad.sqlite");
+      initEmptySqliteDb(dbPath);
+      const localDriver = createLocalSqliteDriver(dbPath);
+      const corruptDriver = {
+        ...localDriver,
+        queryJson(sql) {
+          if (/PRAGMA\s+integrity_check/i.test(sql)) {
+            return [{ results: [{ integrity_check: "*** in database main *** corruption" }], success: true }];
+          }
+          return localDriver.queryJson(sql);
+        },
+      };
+
+      const resBad = await runProductionMigrationExecutor(
+        {
+          input: bundlePath,
+          manifest: manifestPath,
+          expectedSha256: "",
+          target: "local-sqlite",
+          env: "",
+          db: "local-int-bad",
+          mode: "execute",
+          confirm: "",
+          writeFreeze: createTestWriteFreeze("local-int-bad"),
+          sqliteFile: dbPath,
+          artifactDir: path.join(tmpDir, "art-local-bad"),
+          snapshotOut: "",
+          ledgerOut: "",
+          reportOut: "",
+          wranglerConfig: path.join(projectRoot, "wrangler.jsonc"),
+          allowDetachedManifest: false,
+        },
+        { driverOverride: corruptDriver }
+      );
+      assert.equal(resBad.status, "FAILED");
+      assert.equal(resBad.verification.integrityCheckExecuted, true);
+      assert.equal(resBad.verification.integrityOk, false);
+      assert.equal(resBad.verification.passed, false);
+      localDriver.close();
+    }
+
+    // Helper to build a D1-faithful simulated remote driver that throws SQLITE_AUTH if PRAGMA integrity_check is ever run
+    function createRemoteSimDriver({ fkOverrideResults = null } = {}) {
+      const sqlite = new DatabaseSync(":memory:");
+      sqlite.exec("PRAGMA foreign_keys = ON;");
+      sqlite.exec(schemaSql);
+      const seenSql = [];
+      return {
+        sqlite,
+        seenSql,
+        driver: {
+          kind: "wrangler-remote-d1",
+          atomicTransactionGuaranteed: false,
+          supportsAtomicTransaction: false,
+          snapshotExtension: ".sql",
+          verifyWriteFreeze(proof, opts = {}) {
+            return createWranglerRemoteDriver("kronabel-db").verifyWriteFreeze.call(this, proof, opts);
+          },
+          exportSnapshot(outputPath) {
+            fs.mkdirSync(path.dirname(outputPath), { recursive: true });
+            fs.writeFileSync(outputPath, schemaSql, "utf8");
+            const buf = fs.readFileSync(outputPath);
+            return { path: outputPath, sizeBytes: buf.byteLength, sha256: sha256Hex(buf) };
+          },
+          queryJson(sqlCommand) {
+            seenSql.push(sqlCommand);
+            if (/PRAGMA\s+integrity_check/i.test(sqlCommand)) {
+              throw new Error("SQLITE_AUTH [code: 7500]: PRAGMA integrity_check tidak diizinkan pada D1 remote API");
+            }
+            if (/PRAGMA\s+foreign_key_check/i.test(sqlCommand) && fkOverrideResults !== null) {
+              return fkOverrideResults;
+            }
+            const stmts = sqlCommand
+              .split(";")
+              .map((s) => s.trim())
+              .filter(Boolean);
+            return stmts.map((st) => ({
+              results: sqlite.prepare(st).all(),
+              success: true,
+            }));
+          },
+          execSqlStatement(sqlCommand) {
+            const info = sqlite.prepare(sqlCommand).run();
+            return { changes: Number(info.changes ?? 0) };
+          },
+        },
+      };
+    }
+
+    // 3. wrangler-remote-d1: MUST skip PRAGMA integrity_check, enforce PRAGMA foreign_key_check + full row/col checks, & set integrityOk=null
+    {
+      const remoteSim = createRemoteSimDriver();
+      const resRemote = await runProductionMigrationExecutor(
+        {
+          input: bundlePath,
+          manifest: manifestPath,
+          expectedSha256: "",
+          target: "production",
+          env: "production",
+          db: "kronabel-db",
+          mode: "execute",
+          confirm: REQUIRED_EXECUTE_CONFIRMATION,
+          writeFreeze: createTestWriteFreeze("kronabel-db", "worker-maintenance-mode"),
+          sqliteFile: "",
+          artifactDir: path.join(tmpDir, "art-remote-ok"),
+          snapshotOut: "",
+          ledgerOut: "",
+          reportOut: "",
+          wranglerConfig: path.join(projectRoot, "wrangler.jsonc"),
+          allowDetachedManifest: false,
+        },
+        { driverOverride: remoteSim.driver }
+      );
+      assert.equal(resRemote.status, "EXECUTE_PASS");
+      assert.equal(resRemote.verification.isRemoteD1Driver, true);
+      assert.equal(resRemote.verification.fkCheckOk, true);
+      assert.equal(resRemote.verification.fkErrors, 0);
+      assert.equal(resRemote.verification.integrityCheckExecuted, false);
+      assert.equal(resRemote.verification.integrityOk, null);
+      assert.notEqual(resRemote.verification.integrityOk, true);
+      assert.equal(resRemote.verification.integrityCheckMode, "d1-remote-pragma-unsupported");
+      assert.match(String(resRemote.verification.remoteIntegrityNote || ""), /SQLITE_AUTH/);
+      assert.ok(remoteSim.seenSql.some((q) => /PRAGMA\s+foreign_key_check/i.test(q)));
+      assert.ok(!remoteSim.seenSql.some((q) => /PRAGMA\s+integrity_check/i.test(q)));
+      remoteSim.sqlite.close();
+    }
+
+    // 4. wrangler-remote-d1: fail-closed when PRAGMA foreign_key_check reports FK violation or invalid result
+    {
+      const fkFailSim = createRemoteSimDriver({
+        fkOverrideResults: [
+          {
+            results: [{ table: "site_content", rowid: 1, parent: "admin_users", fkid: 0 }],
+            success: true,
+          },
+        ],
+      });
+      const resFkFail = await runProductionMigrationExecutor(
+        {
+          input: bundlePath,
+          manifest: manifestPath,
+          expectedSha256: "",
+          target: "production",
+          env: "production",
+          db: "kronabel-db",
+          mode: "execute",
+          confirm: REQUIRED_EXECUTE_CONFIRMATION,
+          writeFreeze: createTestWriteFreeze("kronabel-db", "worker-maintenance-mode"),
+          sqliteFile: "",
+          artifactDir: path.join(tmpDir, "art-remote-fk"),
+          snapshotOut: "",
+          ledgerOut: "",
+          reportOut: "",
+          wranglerConfig: path.join(projectRoot, "wrangler.jsonc"),
+          allowDetachedManifest: false,
+        },
+        { driverOverride: fkFailSim.driver }
+      );
+      assert.equal(resFkFail.status, "FAILED");
+      assert.equal(resFkFail.verification.fkErrors, 1);
+      assert.equal(resFkFail.verification.passed, false);
+      fkFailSim.sqlite.close();
+    }
+
+    // 5. wrangler-remote-d1: fail-closed when PRAGMA foreign_key_check throws or feedback/setting row mismatches
+    {
+      const drvErrSim = createRemoteSimDriver({
+        fkOverrideResults: [{ results: [], success: false }],
+      });
+      const resFkInvalid = await runProductionMigrationExecutor(
+        {
+          input: bundlePath,
+          manifest: manifestPath,
+          expectedSha256: "",
+          target: "production",
+          env: "production",
+          db: "kronabel-db",
+          mode: "execute",
+          confirm: REQUIRED_EXECUTE_CONFIRMATION,
+          writeFreeze: createTestWriteFreeze("kronabel-db", "worker-maintenance-mode"),
+          sqliteFile: "",
+          artifactDir: path.join(tmpDir, "art-remote-fkinv"),
+          snapshotOut: "",
+          ledgerOut: "",
+          reportOut: "",
+          wranglerConfig: path.join(projectRoot, "wrangler.jsonc"),
+          allowDetachedManifest: false,
+        },
+        { driverOverride: drvErrSim.driver }
+      );
+      assert.equal(resFkInvalid.status, "FAILED");
+      assert.equal(resFkInvalid.verification.fkCheckOk, false);
+      assert.equal(resFkInvalid.verification.passed, false);
+      drvErrSim.sqlite.close();
+    }
+
+    // 6. Direct verifyPostImportIntegrityViaDriver() checks setting/history/feedback row mismatches too
+    {
+      const rowMismatchSim = createRemoteSimDriver();
+      const validated = validateProductionMigrationBundle(
+        createSampleValidBundle({ includeHistoryAndFeedback: true })
+      );
+      for (const st of buildOrderedExecutionSteps(validated)) {
+        rowMismatchSim.driver.execSqlStatement(st.sql);
+      }
+      rowMismatchSim.sqlite
+        .prepare("UPDATE feedback SET message = 'Mutasi tidak cocok' WHERE id = ?")
+        .run(validated.feedbackRows[0].id);
+      rowMismatchSim.sqlite
+        .prepare("UPDATE site_settings SET description = 'Desc berubah' WHERE key = 'donation'")
+        .run();
+
+      const emptyBefore = {
+        adminUsers: [],
+        siteSettings: [],
+        siteContent: [],
+        contentHistory: [],
+        feedback: [],
+      };
+      const ver = verifyPostImportIntegrityViaDriver(rowMismatchSim.driver, validated, emptyBefore);
+      assert.equal(ver.passed, false);
+      assert.equal(ver.integrityOk, null);
+      assert.ok(ver.canonicalBlockers.some((b) => b.reason === "NON_CANONICAL_SETTING_CONFLICT"));
+      assert.ok(ver.canonicalBlockers.some((b) => b.reason === "FEEDBACK_ROW_MISMATCH"));
+      rowMismatchSim.sqlite.close();
     }
   } finally {
     try {

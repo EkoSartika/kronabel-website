@@ -89,13 +89,14 @@ test("Phase 16E.2 Hardening - Valid Production config passes and Preview remains
   assert.equal(repoWrangler.env.production.workers_dev, false);
   assert.equal(repoWrangler.env.production.observability?.logs?.enabled, true);
 
-  // Repo aktual belum memiliki DB/routes/Access Prod -> guard wajib menolak (fail-closed)
+  // Repo aktual sudah memiliki kronabel-db (CHK-02), namun routes/Access Prod belum ada -> guard wajib menolak (fail-closed)
+  assert.equal(repoWrangler.env.production.d1_databases?.[0]?.database_name, "kronabel-db");
+  assert.notEqual(repoWrangler.env.production.d1_databases?.[0]?.database_id, PREVIEW_D1_DATABASE_ID);
   const repoCheck = validateProductionDeploymentConfig({
     wranglerConfig: repoWrangler,
     confirmInput: "DEPLOY_PRODUCTION",
   });
   assert.equal(repoCheck.ok, false);
-  assert.ok(repoCheck.errors.some((e) => e.startsWith("D1_BINDING_MISSING:")));
   assert.ok(repoCheck.errors.some((e) => e.startsWith("ROUTES_MISSING:")));
   assert.ok(repoCheck.errors.some((e) => e.startsWith("ACCESS_DOMAIN_MISSING:")));
   assert.ok(repoCheck.errors.some((e) => e.startsWith("ACCESS_AUD_MISSING:")));

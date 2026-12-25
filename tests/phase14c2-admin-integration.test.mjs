@@ -424,11 +424,18 @@ test("Phase 14C.2 Contracts - Legacy login 410, /api/auth/me, /api/admin/users, 
   assert.ok(!adminLoginPage.includes("/api/auth/login"), "Admin login page must not call disabled password login");
   assert.ok(!adminLoginPage.includes('type="password"'), "Admin login page must not render password input");
 
-  // 6) Verify wrangler.jsonc isolates DB & Access strictly to env.preview
+  // 6) Verify wrangler.jsonc isolates DB & Access strictly between env.preview and env.production
   const wranglerConfig = JSON.parse(readRepoFile("wrangler.jsonc"));
   assert.equal(wranglerConfig.env.preview.d1_databases?.[0]?.binding, "DB");
   assert.equal(wranglerConfig.env.preview.d1_databases?.[0]?.database_name, "kronabel-db-preview");
-  assert.equal(wranglerConfig.env.production.d1_databases, undefined);
+  if (wranglerConfig.env.production.d1_databases) {
+    assert.equal(wranglerConfig.env.production.d1_databases[0]?.binding, "DB");
+    assert.equal(wranglerConfig.env.production.d1_databases[0]?.database_name, "kronabel-db");
+    assert.notEqual(
+      wranglerConfig.env.production.d1_databases[0]?.database_id,
+      wranglerConfig.env.preview.d1_databases?.[0]?.database_id
+    );
+  }
   assert.equal(wranglerConfig.env.production.r2_buckets, undefined);
   assert.equal(wranglerConfig.env.production.vars.ACCESS_TEAM_DOMAIN, undefined);
   assert.equal(wranglerConfig.env.production.vars.ACCESS_POLICY_AUD, undefined);
