@@ -366,6 +366,43 @@ export interface ProductionTableCounts {
   feedback: number;
 }
 
+export interface ProductionConflictReportItem {
+  table: string;
+  identifier: string;
+  conflictType?: string;
+  existingMatchesBundle: boolean;
+  differingColumns?: string[];
+  detail: string;
+}
+
+function redactSensitiveConflictText(text: string): string {
+  return String(text || "")
+    .replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, "[REDACTED_EMAIL]")
+    .replace(/(\$pbkdf2\$[^\s"',;]+|\$2[aby]\$[^\s"',;]+|!CF_ACCESS_MANAGED!)/g, "[REDACTED_HASH]")
+    .replace(/\b[0-9a-f]{40,}\b/gi, "[REDACTED_HEX]");
+}
+
+function jsonStringsEqualNormalized(rawA: string | null | undefined, rawB: string | null | undefined): boolean {
+  try {
+    const parsedA = JSON.parse(rawA || "");
+    const parsedB = JSON.parse(rawB || "");
+    const sortDeep = (val: unknown): unknown => {
+      if (Array.isArray(val)) return val.map(sortDeep);
+      if (val && typeof val === "object") {
+        const sorted: Record<string, unknown> = {};
+        for (const k of Object.keys(val as Record<string, unknown>).sort()) {
+          sorted[k] = sortDeep((val as Record<string, unknown>)[k]);
+        }
+        return sorted;
+      }
+      return val;
+    };
+    return JSON.stringify(sortDeep(parsedA)) === JSON.stringify(sortDeep(parsedB));
+  } catch {
+    return (rawA ?? null) === (rawB ?? null);
+  }
+}
+
 export interface ProductionExecutionManifest {
   insertedAdminUserIds: string[];
   insertedSettingKeys: SettingKey[];
@@ -373,6 +410,7 @@ export interface ProductionExecutionManifest {
   insertedHistoryIds: string[];
   insertedFeedbackIds: string[];
   foreignKeyFixupsToNull: number;
+  skippedConflicts?: ProductionConflictReportItem[];
 }
 
 function normalizeIsoOrNow(raw: unknown, fallbackIso: string): string {
@@ -479,6 +517,7 @@ export function validateProductionMigrationBundle(
   const adminUsers: NormalizedAdminSeedRow[] = [];
   const seenAdminIds = new Set<string>();
   const seenAdminEmails = new Set<string>();
+  const seenAdminUsernames = new Set<string>();
 
   for (let i = 0; i < (bundle.admin_users || []).length; i += 1) {
     const row = bundle.admin_users![i];
@@ -504,13 +543,14 @@ export function validateProductionMigrationBundle(
       validationErrors.push(`admin_users[${i}]: Role tidak valid.`);
       continue;
     }
-    if (seenAdminIds.has(id) || seenAdminEmails.has(email)) {
-      validationErrors.push(`admin_users[${i}]: Duplikasi ID atau email administrator.`);
+    if (seenAdminIds.has(id) || seenAdminEmails.has(email) || seenAdminUsernames.has(username)) {
+      validationErrors.push(`admin_users[${i}]: Duplikasi ID, email, atau username administrator.`);
       continue;
     }
 
     seenAdminIds.add(id);
     seenAdminEmails.add(email);
+    seenAdminUsernames.add(username);
     adminUsers.push({
       id,
       email,
@@ -546,6 +586,15 @@ export function validateProductionMigrationBundle(
       String((rewritten.value as Record<string, unknown>).siteUrl).includes("vercel.app")
     ) {
       warnings.push("site_settings.general.siteUrl masih menunjuk vercel.app; perbarui ke https://kronabel.my.id saat cutover.");
+    }
+    if (key === "release") {
+      const relObj = rewritten.value as Record<string, unknown>;
+      if (relObj.latestVersion && relObj.latestVersion !== "1.2.5") {
+        warnings.push(`site_settings.release.latestVersion masih '${String(relObj.latestVersion)}', bukan '1.2.5'.`);
+      }
+      if ("portable" in relObj) {
+        warnings.push("site_settings.release masih mengandung key 'portable' yang sudah dihapus sejak v1.2.5.");
+      }
     }
 
     const updatedByRaw = typeof row?.updated_by === "string" ? row.updated_by.trim().toLowerCase() : null;
@@ -708,6 +757,7 @@ export async function executeProductionBundleOnD1(
     throw new Error(`BUNDLE_INVALID: ${validated.validationErrors.join("; ")}`);
   }
 
+  const skippedConflicts: ProductionConflictReportItem[] = [];
   const insertedAdminUserIds: string[] = [];
   for (const admin of validated.adminUsers) {
     const res = await db
@@ -716,12 +766,70 @@ export async function executeProductionBundleOnD1(
            id, email, username, password_hash, password_salt, password_algo,
            role, is_active, must_reset_password, token_version, created_at, updated_at
          ) VALUES (?, ?, ?, '!CF_ACCESS_MANAGED!', 'none', 'cloudflare-access-rs256', ?, ?, 0, 1, ?, ?)
-         ON CONFLICT(id) DO NOTHING`
+         ON CONFLICT DO NOTHING`
       )
       .bind(admin.id, admin.email, admin.username, admin.role, admin.is_active, admin.created_at, admin.updated_at)
       .run();
     if (Number(res.meta?.changes ?? 0) > 0) {
       insertedAdminUserIds.push(admin.id);
+    } else {
+      const existingMatches = await db
+        .prepare(
+          `SELECT id, email, username, password_hash, password_salt, password_algo,
+                  role, is_active, must_reset_password, token_version, created_at, updated_at
+           FROM admin_users
+           WHERE id = ? OR email = ? OR username = ?`
+        )
+        .bind(admin.id, admin.email, admin.username)
+        .all<{
+          id: string;
+          email: string;
+          username: string;
+          password_hash: string;
+          password_salt: string;
+          password_algo: string;
+          role: string;
+          is_active: number;
+          must_reset_password: number;
+          token_version: number;
+          created_at: string;
+          updated_at: string;
+        }>();
+      const rows = existingMatches.results || [];
+      const primary = rows[0];
+      const conflictTypes: string[] = [];
+      for (const r of rows) {
+        if (r.id === admin.id) conflictTypes.push("PRIMARY_KEY");
+        if (r.email.toLowerCase() === admin.email.toLowerCase() && r.id !== admin.id) conflictTypes.push("UNIQUE_EMAIL");
+        if (r.username === admin.username && r.id !== admin.id) conflictTypes.push("UNIQUE_USERNAME");
+      }
+
+      const differingColumns: string[] = [];
+      if (primary) {
+        if (primary.id !== admin.id) differingColumns.push("id");
+        if (primary.email.toLowerCase() !== admin.email.toLowerCase()) differingColumns.push("email");
+        if (primary.username !== admin.username) differingColumns.push("username");
+        if (primary.password_hash !== "!CF_ACCESS_MANAGED!") differingColumns.push("password_hash");
+        if (primary.password_salt !== "none") differingColumns.push("password_salt");
+        if (primary.password_algo !== "cloudflare-access-rs256") differingColumns.push("password_algo");
+        if (primary.role !== admin.role) differingColumns.push("role");
+        if (Number(primary.is_active) !== admin.is_active) differingColumns.push("is_active");
+        if (Number(primary.must_reset_password) !== 0) differingColumns.push("must_reset_password");
+        if (Number(primary.token_version) !== 1) differingColumns.push("token_version");
+        if (primary.created_at !== admin.created_at) differingColumns.push("created_at");
+        if (primary.updated_at !== admin.updated_at) differingColumns.push("updated_at");
+      }
+      const matches = Boolean(primary && rows.length === 1 && differingColumns.length === 0);
+      skippedConflicts.push({
+        table: "admin_users",
+        identifier: admin.id,
+        conflictType: Array.from(new Set(conflictTypes)).join(",") || "UNIQUE_CONSTRAINT",
+        existingMatchesBundle: matches,
+        differingColumns,
+        detail: primary
+          ? `Baris existing id=${primary.id}, role=${primary.role}, diff=[${differingColumns.join(",")}]`
+          : "Konflik UNIQUE tanpa baris terdeteksi",
+      });
     }
   }
 
@@ -743,6 +851,37 @@ export async function executeProductionBundleOnD1(
       .run();
     if (Number(res.meta?.changes ?? 0) > 0) {
       insertedSettingKeys.push(st.key);
+    } else {
+      const existing = await db
+        .prepare("SELECT key, value, description, is_public, updated_at, updated_by FROM site_settings WHERE key = ? LIMIT 1")
+        .bind(st.key)
+        .first<{
+          key: string;
+          value: string;
+          description: string | null;
+          is_public: number;
+          updated_at: string;
+          updated_by: string | null;
+        }>();
+      const differingColumns: string[] = [];
+      if (existing) {
+        if (!jsonStringsEqualNormalized(existing.value, st.valueJson)) differingColumns.push("value");
+        if ((existing.description ?? null) !== (st.description ?? null)) differingColumns.push("description");
+        if (Number(existing.is_public) !== st.is_public) differingColumns.push("is_public");
+        if (existing.updated_at !== st.updated_at) differingColumns.push("updated_at");
+        if ((existing.updated_by ?? null) !== (resolvedBy ?? null)) differingColumns.push("updated_by");
+      }
+      const matches = Boolean(existing && differingColumns.length === 0);
+      skippedConflicts.push({
+        table: "site_settings",
+        identifier: st.key,
+        conflictType: "PRIMARY_KEY",
+        existingMatchesBundle: matches,
+        differingColumns,
+        detail: matches
+          ? "Identik dengan bundle"
+          : `Nilai/metadata site_settings lama berbeda pada kolom [${differingColumns.join(",")}]`,
+      });
     }
   }
 
@@ -760,6 +899,43 @@ export async function executeProductionBundleOnD1(
       .run();
     if (Number(res.meta?.changes ?? 0) > 0) {
       insertedContentKeys.push(sc.key);
+    } else {
+      const existing = await db
+        .prepare(
+          "SELECT key, page, section, title, content, status, updated_at, updated_by FROM site_content WHERE key = ? LIMIT 1"
+        )
+        .bind(sc.key)
+        .first<{
+          key: string;
+          page: string;
+          section: string;
+          title: string | null;
+          content: string;
+          status: string;
+          updated_at: string;
+          updated_by: string | null;
+        }>();
+      const differingColumns: string[] = [];
+      if (existing) {
+        if (existing.page !== sc.page) differingColumns.push("page");
+        if (existing.section !== sc.section) differingColumns.push("section");
+        if ((existing.title ?? null) !== (sc.title ?? null)) differingColumns.push("title");
+        if (!jsonStringsEqualNormalized(existing.content, sc.contentJson)) differingColumns.push("content");
+        if (existing.status !== sc.status) differingColumns.push("status");
+        if (existing.updated_at !== sc.updated_at) differingColumns.push("updated_at");
+        if ((existing.updated_by ?? null) !== (resolvedBy ?? null)) differingColumns.push("updated_by");
+      }
+      const matches = Boolean(existing && differingColumns.length === 0);
+      skippedConflicts.push({
+        table: "site_content",
+        identifier: sc.key,
+        conflictType: "PRIMARY_KEY",
+        existingMatchesBundle: matches,
+        differingColumns,
+        detail: matches
+          ? "Identik dengan bundle"
+          : `Konten/metadata site_content lama berbeda pada kolom [${differingColumns.join(",")}]`,
+      });
     }
   }
 
@@ -777,6 +953,43 @@ export async function executeProductionBundleOnD1(
       .run();
     if (Number(res.meta?.changes ?? 0) > 0) {
       insertedHistoryIds.push(ch.id);
+    } else {
+      const existing = await db
+        .prepare(
+          "SELECT id, content_key, page, section, content, status, changed_by, created_at FROM content_history WHERE id = ? LIMIT 1"
+        )
+        .bind(ch.id)
+        .first<{
+          id: string;
+          content_key: string;
+          page: string;
+          section: string;
+          content: string;
+          status: string;
+          changed_by: string | null;
+          created_at: string;
+        }>();
+      const differingColumns: string[] = [];
+      if (existing) {
+        if (existing.content_key !== ch.content_key) differingColumns.push("content_key");
+        if (existing.page !== ch.page) differingColumns.push("page");
+        if (existing.section !== ch.section) differingColumns.push("section");
+        if (!jsonStringsEqualNormalized(existing.content, ch.contentJson)) differingColumns.push("content");
+        if (existing.status !== ch.status) differingColumns.push("status");
+        if ((existing.changed_by ?? null) !== (resolvedBy ?? null)) differingColumns.push("changed_by");
+        if (existing.created_at !== ch.created_at) differingColumns.push("created_at");
+      }
+      const matches = Boolean(existing && differingColumns.length === 0);
+      skippedConflicts.push({
+        table: "content_history",
+        identifier: ch.id,
+        conflictType: "PRIMARY_KEY",
+        existingMatchesBundle: matches,
+        differingColumns,
+        detail: matches
+          ? "Identik dengan bundle"
+          : `Baris content_history lama berbeda pada kolom [${differingColumns.join(",")}]`,
+      });
     }
   }
 
@@ -786,6 +999,58 @@ export async function executeProductionBundleOnD1(
   const fbPlan = buildFeedbackDryRunPlan(validatedForPlan, fbSnapshot);
   const fbExec = await executeFeedbackImportOnD1(db, fbPlan);
 
+  const feedbackById = new Map(validated.feedbackRows.map((fb) => [fb.id, fb]));
+  for (const skippedId of fbExec.skippedExistingIds) {
+    const fb = feedbackById.get(skippedId);
+    if (!fb) continue;
+    const existing = await db
+      .prepare(
+        `SELECT id, name, email, category, message, status, ip_hash, user_agent, created_at, updated_at
+         FROM feedback WHERE id = ? LIMIT 1`
+      )
+      .bind(fb.id)
+      .first<{
+        id: string;
+        name: string | null;
+        email: string | null;
+        category: string;
+        message: string;
+        status: string;
+        ip_hash: string | null;
+        user_agent: string | null;
+        created_at: string;
+        updated_at: string;
+      }>();
+    const differingColumns: string[] = [];
+    if (existing) {
+      if ((existing.name ?? null) !== (fb.name ?? null)) differingColumns.push("name");
+      if ((existing.email ?? null) !== (fb.email ?? null)) differingColumns.push("email");
+      if (existing.category !== fb.category) differingColumns.push("category");
+      if (existing.message !== fb.message) differingColumns.push("message");
+      if (existing.status !== fb.status) differingColumns.push("status");
+      if ((existing.ip_hash ?? null) !== (fb.ip_hash ?? null)) differingColumns.push("ip_hash");
+      if ((existing.user_agent ?? null) !== (fb.user_agent ?? null)) differingColumns.push("user_agent");
+      if (existing.created_at !== fb.created_at) differingColumns.push("created_at");
+      if (existing.updated_at !== fb.updated_at) differingColumns.push("updated_at");
+    }
+    const matches = Boolean(existing && differingColumns.length === 0);
+    skippedConflicts.push({
+      table: "feedback",
+      identifier: fb.id,
+      conflictType: "PRIMARY_KEY",
+      existingMatchesBundle: matches,
+      differingColumns,
+      detail: matches
+        ? "Identik dengan bundle"
+        : `Baris feedback lama berbeda pada kolom [${differingColumns.join(",")}]`,
+    });
+  }
+
+  const sanitizedConflicts = skippedConflicts.map((item) => ({
+    ...item,
+    detail: redactSensitiveConflictText(item.detail),
+  }));
+
   return {
     insertedAdminUserIds,
     insertedSettingKeys,
@@ -793,6 +1058,7 @@ export async function executeProductionBundleOnD1(
     insertedHistoryIds,
     insertedFeedbackIds: fbExec.insertedIds,
     foreignKeyFixupsToNull,
+    skippedConflicts: sanitizedConflicts,
   };
 }
 
