@@ -71,28 +71,28 @@ export default async function HomePage() {
 
   const faqs = [
     {
-      q: "Apakah KRONABEL benar-benar gratis digunakan?",
-      a: "Ya, 100% gratis. KRONABEL didesain untuk membantu sekolah, madrasah, pesantren, dan institusi pendidikan di Indonesia tanpa kewajiban membeli lisensi, biaya langganan bulanan, maupun fitur berbayar tersembunyi.",
+      q: "Apakah KRONABEL gratis digunakan?",
+      a: "Ya. KRONABEL gratis digunakan untuk sekolah, madrasah, dan pesantren tanpa biaya lisensi atau langganan.",
     },
     {
-      q: "Apakah aplikasi ini memerlukan koneksi internet untuk membunyikan bel?",
-      a: "Sama sekali tidak. KRONABEL bekerja 100% secara offline di komputer Windows sekolah. Seluruh database jadwal dan pemutar audio tersimpan secara lokal di komputer Anda.",
+      q: "Apakah aplikasi ini memerlukan koneksi internet?",
+      a: "Tidak. KRONABEL berjalan 100% offline. Database jadwal dan berkas audio tersimpan lokal di komputer sekolah.",
     },
     {
-      q: "Sistem operasi apa saja yang didukung oleh KRONABEL?",
-      a: "KRONABEL mendukung Windows 10 dan Windows 11 (arsitektur 64-bit). Komputer sekolah hanya membutuhkan sistem operasi Windows yang standar tanpa perlu menginstal Python atau pustaka tambahan.",
+      q: "Sistem operasi apa saja yang didukung?",
+      a: "Windows 10 dan Windows 11 (64-bit) standar tanpa perlu menginstal Python tambahan.",
     },
     {
-      q: "Bagaimana format distribusi resmi aplikasi KRONABEL?",
-      a: "Mulai KRONABEL v1.2.5, distribusi resmi tersedia dalam format Windows Setup Installer (.exe) untuk menjamin keamanan upgrade, penciptaan pintasan Desktop & Start Menu, pengaturan autostart Windows, serta perlindungan data jadwal dan audio sekolah.",
+      q: "Bagaimana format instalasi resmi KRONABEL?",
+      a: "Mulai v1.2.5, KRONABEL tersedia dalam format Windows Setup Installer (.exe) agar upgrade, autostart, dan perlindungan data tetap aman.",
     },
     {
-      q: "Bagaimana cara menghubungkan aplikasi dengan speaker lorong sekolah?",
-      a: "Cukup hubungkan lubang output audio (jack 3,5 mm) komputer ke input audio amplifier atau sound system lorong sekolah. KRONABEL secara dinamis mendeteksi sambungan jack 3,5 mm dan mengalirkan suara bel langsung ke speaker eksternal tanpa perlu menutup atau merestart aplikasi. Anda juga dapat memilih perangkat output secara manual, menyegarkan daftar perangkat, dan memastikannya dengan tombol Tes Suara di menu Pengaturan.",
+      q: "Bagaimana cara menghubungkan ke speaker sekolah?",
+      a: "Hubungkan port audio komputer (jack 3,5 mm) ke amplifier sekolah. Perangkat output dapat dipilih otomatis maupun manual di menu Setting, lalu diuji dengan tombol Tes Suara.",
     },
     {
-      q: "Bagaimana cara memberikan dukungan kepada pengembang?",
-      a: "Dukungan dapat disalurkan secara sukarela melalui platform Saweria. Setiap dukungan sangat berharga untuk pemeliharaan website, pembaruan fitur, dan keberlanjutan pengembangan aplikasi.",
+      q: "Bagaimana cara mendukung pengembang?",
+      a: "Dukungan sukarela dapat disalurkan melalui halaman Dukungan (Saweria) untuk membantu biaya pemeliharaan dan pengembangan.",
     },
   ];
 
@@ -212,7 +212,7 @@ export default async function HomePage() {
                 Tepat Waktu & Akurat
               </h3>
               <p className="mt-2 text-xs leading-relaxed text-slate-600">
-                Tersinkronisasi langsung dengan jam internal sistem Windows. Bel berbunyi presisi hingga hitungan detik.
+                Sinkron dengan jam sistem Windows untuk ketepatan waktu hingga detik.
               </p>
             </div>
 
@@ -225,7 +225,7 @@ export default async function HomePage() {
                 100% Offline Standalone
               </h3>
               <p className="mt-2 text-xs leading-relaxed text-slate-600">
-                Tidak memerlukan internet saat membunyikan bel. Database jadwal tersimpan aman di komputer sekolah.
+                Berjalan tanpa internet. Data jadwal dan audio tersimpan lokal di komputer.
               </p>
             </div>
 
@@ -238,7 +238,7 @@ export default async function HomePage() {
                 Tanpa Biaya Langganan
               </h3>
               <p className="mt-2 text-xs leading-relaxed text-slate-600">
-                Gratis digunakan untuk seluruh sekolah di Indonesia. Tidak ada masa uji coba (trial) yang mengunci.
+                Gratis digunakan oleh sekolah tanpa biaya lisensi atau batas uji coba.
               </p>
             </div>
 
@@ -251,7 +251,7 @@ export default async function HomePage() {
                 Panel Ringkas Kompak
               </h3>
               <p className="mt-2 text-xs leading-relaxed text-slate-600">
-                Antarmuka utama berukuran ringkas (740×380 px), tidak menghalangi pekerjaan operator lainnya di komputer.
+                Jendela berukuran 740×380 px agar tidak mengganggu pekerjaan lain di komputer.
               </p>
             </div>
           </div>
@@ -265,13 +265,13 @@ export default async function HomePage() {
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="text-center">
             <h2 className="text-xs font-extrabold uppercase tracking-wider text-forest-800">
-              Fitur Terverifikasi v{SITE_CONFIG.release.latestVersion}
+              Fitur Utama v{SITE_CONFIG.release.latestVersion}
             </h2>
             <p className="mt-2 text-2xl font-black tracking-tight text-forest-950 sm:text-3xl lg:text-4xl">
-              Fungsionalitas Lengkap Tanpa Rekayasa
+              Fitur Lengkap Aplikasi Desktop
             </p>
             <p className="mx-auto mt-3 max-w-2xl text-sm text-slate-600">
-              Setiap fitur di bawah ini telah diuji secara fisik dan tersedia secara nyata pada rilis KRONABEL desktop terbaru.
+              Seluruh fitur di bawah ini tersedia langsung pada aplikasi desktop KRONABEL.
             </p>
           </div>
 
@@ -285,7 +285,7 @@ export default async function HomePage() {
                 <h3 className="text-base font-bold text-forest-950">Jadwal Bel Otomatis</h3>
               </div>
               <p className="mt-3 text-xs leading-relaxed text-slate-600">
-                Atur jadwal jam masuk, pergantian pelajaran, istirahat, hingga pulang sekolah per hari (Senin s/d Sabtu) dengan presisi tinggi.
+                Atur jadwal harian masuk, istirahat, dan pulang untuk hari Senin–Sabtu.
               </p>
             </div>
 
@@ -298,7 +298,7 @@ export default async function HomePage() {
                 <h3 className="text-base font-bold text-forest-950">Multi-Profil Jadwal</h3>
               </div>
               <p className="mt-3 text-xs leading-relaxed text-slate-600">
-                Ganti jadwal dengan 1 klik antara Profil Reguler, Ramadan (jam lebih pendek), Pekan Ujian, atau buat profil khusus baru.
+                Ganti profil jadwal dalam satu klik untuk hari reguler, Ramadan, atau ujian.
               </p>
             </div>
 
@@ -311,7 +311,7 @@ export default async function HomePage() {
                 <h3 className="text-base font-bold text-forest-950">Sistem Interupsi Audio</h3>
               </div>
               <p className="mt-3 text-xs leading-relaxed text-slate-600">
-                Bel manual baru dapat langsung menginterupsi audio otomatis atau manual lain. Hanya tepat 1 audio aktif tanpa suara tumpang tindih.
+                Bel manual langsung menghentikan audio yang sedang berjalan agar suara tidak bertumpuk.
               </p>
             </div>
 
@@ -324,7 +324,7 @@ export default async function HomePage() {
                 <h3 className="text-base font-bold text-forest-950">Pustaka Lagu Berkode</h3>
               </div>
               <p className="mt-3 text-xs leading-relaxed text-slate-600">
-                Dukung audio MP3 dan WAV. Setiap lagu memiliki kode unik alfabet (BEL A, BEL B, APL) yang muncul di tombol manual dan tabel jadwal.
+                Mendukung format MP3 dan WAV dengan kode tombol cepat (BEL A–BEL N).
               </p>
             </div>
 
@@ -337,7 +337,7 @@ export default async function HomePage() {
                 <h3 className="text-base font-bold text-forest-950">Log & Notifikasi Terlewat</h3>
               </div>
               <p className="mt-3 text-xs leading-relaxed text-slate-600">
-                Catat riwayat lengkap pelaksanaan bel. Jika jadwal otomatis dilewati karena bel manual aktif, notifikasi informatif muncul seketika.
+                Mencatat riwayat pemutaran bel dan memberi tanda jika jadwal otomatis terlewat.
               </p>
             </div>
 
@@ -350,7 +350,7 @@ export default async function HomePage() {
                 <h3 className="text-base font-bold text-forest-950">Backup & Restore Mandiri</h3>
               </div>
               <p className="mt-3 text-xs leading-relaxed text-slate-600">
-                Ekspor seluruh data jadwal dan berkas audio ke dalam paket arsip ZIP terverifikasi SHA-256 untuk pemindahan ke komputer lain.
+                Cadangkan dan pulihkan database jadwal secara mandiri untuk pemindahan ke komputer lain.
               </p>
             </div>
           </div>
@@ -364,10 +364,10 @@ export default async function HomePage() {
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="text-center">
             <h2 className="text-xs font-extrabold uppercase tracking-wider text-gold-700">
-              Alur Pengoperasian
+              Cara Penggunaan
             </h2>
             <p className="mt-2 text-2xl font-black tracking-tight text-forest-950 sm:text-3xl lg:text-4xl">
-              Tiga Langkah Mudah Menggunakan KRONABEL
+              Cara Menggunakan KRONABEL
             </p>
           </div>
 
@@ -379,7 +379,7 @@ export default async function HomePage() {
               </div>
               <h3 className="mt-5 text-lg font-bold text-forest-950">Pasang di Komputer</h3>
               <p className="mt-2 text-xs leading-relaxed text-slate-600">
-                Unduh file installer resmi (.exe) KRONABEL. Jalankan wizard instalasi tanpa perlu pengaturan teknis rumit.
+                Unduh installer resmi (.exe), lalu jalankan instalasi di komputer Windows.
               </p>
             </div>
 
@@ -390,7 +390,7 @@ export default async function HomePage() {
               </div>
               <h3 className="mt-5 text-lg font-bold text-forest-950">Atur Jam & Lagu Bel</h3>
               <p className="mt-2 text-xs leading-relaxed text-slate-600">
-                Buka menu Setting, tentukan jam pelajaran per hari, lalu pilih file suara audio (MP3 atau WAV) sesuai kebutuhan.
+                Buka menu Setting untuk menyusun jadwal harian dan memilih file audio MP3 atau WAV.
               </p>
             </div>
 
@@ -401,7 +401,7 @@ export default async function HomePage() {
               </div>
               <h3 className="mt-5 text-lg font-bold text-forest-950">Aktifkan Mesin (ON)</h3>
               <p className="mt-2 text-xs leading-relaxed text-slate-600">
-                Klik tombol ON. Mesin otomatis akan menghitung mundur dan membunyikan bel tepat waktu di lorong sekolah.
+                Klik tombol ON agar aplikasi menjalankan jadwal bel otomatis tepat waktu.
               </p>
             </div>
           </div>

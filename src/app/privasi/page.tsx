@@ -44,9 +44,9 @@ export default function PrivacyPage() {
             Kebijakan Privasi
           </h1>
           <p className="mt-4 text-base sm:text-lg text-slate-600 leading-relaxed">
-            Komitmen transparansi kami dalam melindungi keamanan dan privasi data pengguna aplikasi dan pengunjung situs web.
+            Penjelasan pengelolaan data pada aplikasi desktop dan website resmi KRONABEL.
           </p>
-          <p className="mt-2 text-xs text-slate-400">Pembaruan Terakhir: 29 Oktober 2026</p>
+          <p className="mt-2 text-xs text-slate-400">Pembaruan Terakhir: 25 Desember 2026</p>
         </div>
 
         {/* Overview Box */}
@@ -54,9 +54,9 @@ export default function PrivacyPage() {
           <div className="flex items-start gap-3">
             <ShieldCheck className="w-6 h-6 text-emerald-700 shrink-0 mt-0.5" />
             <div>
-              <h2 className="text-base font-bold text-emerald-950">Prinsip Privasi Utama KRONABEL</h2>
+              <h2 className="text-base font-bold text-emerald-950">Prinsip Offline-First KRONABEL</h2>
               <p className="text-xs sm:text-sm text-emerald-900/90 mt-1 leading-relaxed">
-                Aplikasi desktop KRONABEL dirancang dengan filosofi <strong>100% Offline-First</strong>. Kami tidak mengumpulkan, tidak menjual, dan tidak mentransmisikan data kegiatan belajar mengajar atau jadwal sekolah Anda ke internet.
+                Aplikasi desktop KRONABEL berjalan <strong>100% offline</strong>. Jadwal, profil, dan audio sekolah tidak dikirim maupun dijual ke pihak ketiga.
               </p>
             </div>
           </div>
@@ -70,23 +70,20 @@ export default function PrivacyPage() {
               <div className="w-9 h-9 rounded-xl bg-emerald-100 text-emerald-800 flex items-center justify-center font-bold">
                 <HardDrive className="w-5 h-5" />
               </div>
-              <h3 className="text-lg font-bold text-slate-900">1. Data Aplikasi Desktop (Komputer Lokal)</h3>
+              <h3 className="text-lg font-bold text-slate-900">1. Data Aplikasi Desktop (Lokal)</h3>
             </div>
-            <p>
-              Seluruh data operasional aplikasi desktop dikelola sepenuhnya di dalam komputer lokal tempat aplikasi dipasang:
-            </p>
             <ul className="list-disc list-inside space-y-2 text-slate-600 pl-1 text-xs sm:text-sm">
               <li>
-                <strong>Basis Data Jadwal & Profil:</strong> Seluruh konfigurasi waktu bel, nama profil, keterangan jadwal, dan log pemutaran disimpan secara lokal dalam berkas SQLite (<code className="bg-slate-100 px-1 py-0.5 rounded font-mono text-xs">bel_sekolah.db</code>).
+                <strong>Database Jadwal &amp; Profil:</strong> Konfigurasi jadwal, profil, dan riwayat bel disimpan lokal pada SQLite (<code className="bg-slate-100 px-1 py-0.5 rounded font-mono text-xs">bel_sekolah.db</code>).
               </li>
               <li>
-                <strong>Berkas Audio Bel:</strong> Rekaman suara dan berkas MP3/WAV tersimpan di folder pustaka audio komputer pengguna.
+                <strong>Berkas Audio Bel:</strong> Berkas suara MP3/WAV tersimpan di folder lokal komputer pengguna.
               </li>
               <li>
-                <strong>Tanpa Telemetri & Pelacak:</strong> Aplikasi desktop tidak dilengkapi kode analitik, pelacak perilaku, maupun modul telemetri rahasia.
+                <strong>Tanpa Telemetri:</strong> Aplikasi desktop tidak mengumpulkan analitik atau pelacakan penggunaan.
               </li>
               <li>
-                <strong>Tanpa Akses Internet:</strong> Aplikasi desktop tidak memerlukan koneksi internet untuk memicu bel terjadwal maupun memutar audio manual.
+                <strong>Tanpa Koneksi Internet:</strong> Seluruh penjadwalan dan pemutaran bel berjalan tanpa internet.
               </li>
             </ul>
           </section>
@@ -97,17 +94,17 @@ export default function PrivacyPage() {
               <div className="w-9 h-9 rounded-xl bg-slate-100 text-slate-800 flex items-center justify-center font-bold">
                 <Globe className="w-5 h-5" />
               </div>
-              <h3 className="text-lg font-bold text-slate-900">2. Data Pengunjung Website Resmi</h3>
+              <h3 className="text-lg font-bold text-slate-900">2. Data Pengunjung Website</h3>
             </div>
-            <p>
-              Ketika Anda mengakses situs web dokumentasi resmi KRONABEL:
-            </p>
             <ul className="list-disc list-inside space-y-2 text-slate-600 pl-1 text-xs sm:text-sm">
               <li>
-                <strong>Hosting Vercel:</strong> Situs web ini di-hosting pada platform cloud Vercel Inc. Server dan jaringan distribusi konten (CDN) Vercel dapat mencatat log teknis standar peramban (seperti alamat IP publik, jenis peramban, sistem operasi, stempel waktu, dan URL halaman yang diakses) semata-mata untuk keperluan keamanan infrastruktur, pencegahan serangan siber (DDoS), dan keandalan sistem.
+                <strong>Infrastruktur Website:</strong> Server dan jaringan Cloudflare mencatat log teknis standar (alamat IP, jenis peramban, waktu akses, dan URL) untuk keamanan serta keandalan layanan.
               </li>
               <li>
-                <strong>Tanpa Cookie Pelacak Iklan:</strong> Website ini tidak menyematkan cookie pelacak periklanan pihak ketiga (*third-party advertising cookies*) atau skrip pelacakan profil komersial.
+                <strong>Formulir Saran &amp; Masukan:</strong> Nama, email (opsional), isi masukan, dan hash alamat IP dicatat hanya untuk menindaklanjuti masukan serta pencegahan spam.
+              </li>
+              <li>
+                <strong>Layanan Pihak Ketiga:</strong> Website memuat skrip Google AdSense dan tautan ke GitHub serta Saweria sesuai kebijakan privasi masing-masing layanan.
               </li>
             </ul>
           </section>
@@ -118,10 +115,10 @@ export default function PrivacyPage() {
               <div className="w-9 h-9 rounded-xl bg-slate-100 text-slate-800 flex items-center justify-center font-bold">
                 <Download className="w-5 h-5" />
               </div>
-              <h3 className="text-lg font-bold text-slate-900">3. Distribusi Unduhan Berkas (GitHub Releases)</h3>
+              <h3 className="text-lg font-bold text-slate-900">3. Unduhan Berkas (GitHub Releases)</h3>
             </div>
             <p>
-              Paket instalasi resmi (<code className="bg-slate-100 px-1 py-0.5 rounded font-mono text-xs">.exe</code>) didistribusikan melalui infrastruktur <strong>GitHub Releases</strong> milik GitHub Inc. (Microsoft). Proses unduhan berkas tunduk pada ketentuan layanan dan kebijakan privasi GitHub. Kami menyediakan nilai checksum SHA-256 yang transparan agar pengguna dapat memverifikasi keaslian berkas secara mandiri sebelum dijalankan.
+              Installer resmi (<code className="bg-slate-100 px-1 py-0.5 rounded font-mono text-xs">.exe</code>) didistribusikan melalui <strong>GitHub Releases</strong> dan dilengkapi checksum SHA-256 agar pengguna dapat memverifikasi keaslian berkas sebelum dijalankan.
             </p>
           </section>
 
@@ -131,26 +128,23 @@ export default function PrivacyPage() {
               <div className="w-9 h-9 rounded-xl bg-amber-100 text-amber-800 flex items-center justify-center font-bold">
                 <Heart className="w-5 h-5" />
               </div>
-              <h3 className="text-lg font-bold text-slate-900">4. Transaksi Donasi Sukarela (Saweria)</h3>
+              <h3 className="text-lg font-bold text-slate-900">4. Donasi Sukarela (Saweria)</h3>
             </div>
-            <p>
-              Apabila pengguna secara sukarela memberikan donasi melalui saluran Saweria:
-            </p>
             <ul className="list-disc list-inside space-y-2 text-slate-600 pl-1 text-xs sm:text-sm">
               <li>
-                Transaksi pembayaran diproses sepenuhnya oleh platform <strong>Saweria</strong> dan gerbang pembayaran mitra terkait (seperti QRIS, GoPay, OVO, DANA, dan bank nasional).
+                Pembayaran sukarela diproses sepenuhnya oleh platform <strong>Saweria</strong> beserta mitra pembayarannya.
               </li>
               <li>
-                Pengembang KRONABEL <strong>tidak pernah</strong> memiliki akses, menyimpan, maupun memproses nomor rekening bank, kartu kredit/debit, atau data otentikasi rahasia milik donatur.
+                Pengembang KRONABEL tidak menerima, menyimpan, atau mengakses nomor rekening, kartu, maupun data pembayaran donatur.
               </li>
             </ul>
           </section>
 
           {/* Bagian 5: Pertanyaan & Kontak */}
           <section className="bg-slate-50 rounded-3xl p-7 sm:p-9 border border-slate-200 space-y-2">
-            <h3 className="text-base font-bold text-slate-900">Pertanyaan Terkait Kebijakan Privasi</h3>
+            <h3 className="text-base font-bold text-slate-900">Pertanyaan Privasi</h3>
             <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-              Jika Anda memiliki pertanyaan teknis seputar privasi atau arsitektur penyimpanan lokal aplikasi KRONABEL, Anda dapat membaca dokumentasi lengkap pada halaman <Link href="/panduan" className="text-emerald-800 font-semibold underline">Panduan Penggunaan</Link> atau mengunjungi halaman repositori resmi proyek.
+              Pertanyaan seputar privasi atau penggunaan aplikasi dapat diajukan melalui halaman <Link href="/masukan" className="text-emerald-800 font-semibold underline">Saran &amp; Masukan</Link> atau dipelajari di <Link href="/panduan" className="text-emerald-800 font-semibold underline">Panduan Penggunaan</Link>.
             </p>
           </section>
         </div>

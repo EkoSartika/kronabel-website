@@ -10,7 +10,7 @@ export const SITE_CONFIG = {
   siteUrl: "https://kronabel.my.id",
   tagline: "Bel Otomatis, Waktu Lebih Teratur.",
   description:
-    "Kelola jadwal bel sekolah secara praktis melalui aplikasi Windows yang mudah digunakan. Gratis, tanpa biaya langganan, dan bekerja 100% offline.",
+    "Kelola jadwal bel sekolah otomatis di Windows. Gratis, tanpa langganan, dan bekerja 100% offline.",
   targetOS: "Windows 10 & Windows 11 (64-bit)",
   author: "Pengembang Kronabel",
 

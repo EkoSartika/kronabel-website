@@ -39,11 +39,11 @@ export default async function DonationPage() {
   const support = await getPublicPageContent("support.intro", {
     badge: "Dukungan Pengembang",
     title: `Dukung Pengembangan ${SITE_CONFIG.brandName}`,
-    subtitle: "KRONABEL didedikasikan 100% gratis untuk seluruh satuan pendidikan di Indonesia tanpa batasan waktu dan tanpa biaya tersembunyi.",
-    cardTitle: "Traktir Kopi untuk Pengembang",
-    cardDescription: `Jika ${SITE_CONFIG.brandName} terbukti membantu ketertiban waktu belajar di sekolah Anda, meringankan tugas bapak/ibu guru piket, dan menghemat anggaran sekolah, Anda dapat menyisihkan donasi sukarela melalui platform Saweria.`,
+    subtitle: "KRONABEL gratis untuk sekolah di Indonesia tanpa batas waktu dan biaya lisensi.",
+    cardTitle: "Dukungan Sukarela Pengembang",
+    cardDescription: `Jika ${SITE_CONFIG.brandName} membantu jadwal bel di sekolah Anda, dukungan sukarela dapat disalurkan melalui Saweria.`,
     buttonText: "Dukung KRONABEL",
-    disclaimer: "Dukungan ini bersifat sukarela untuk mendukung keberlanjutan pengembangan. Aplikasi KRONABEL tetap 100% gratis digunakan untuk seluruh sekolah di Indonesia.",
+    disclaimer: "Dukungan bersifat sukarela. Aplikasi KRONABEL tetap gratis untuk seluruh pengguna.",
   });
 
   return (
@@ -59,7 +59,7 @@ export default async function DonationPage() {
             {support.title || `Dukung Pengembangan ${SITE_CONFIG.brandName}`}
           </h1>
           <p className="mt-4 text-base sm:text-lg text-slate-600 leading-relaxed">
-            {support.subtitle || "KRONABEL didedikasikan 100% gratis untuk seluruh satuan pendidikan di Indonesia tanpa batasan waktu dan tanpa biaya tersembunyi."}
+            {support.subtitle || "KRONABEL gratis untuk sekolah di Indonesia tanpa batas waktu dan biaya lisensi."}
           </p>
         </div>
 
@@ -73,11 +73,11 @@ export default async function DonationPage() {
             </div>
 
             <h2 className="text-2xl sm:text-3xl font-bold text-slate-900">
-              {support.cardTitle || "Traktir Kopi untuk Pengembang"}
+              {support.cardTitle || "Dukungan Sukarela Pengembang"}
             </h2>
 
             <p className="text-slate-600 text-sm sm:text-base leading-relaxed">
-              {support.cardDescription || `Jika ${SITE_CONFIG.brandName} terbukti membantu ketertiban waktu belajar di sekolah Anda, meringankan tugas bapak/ibu guru piket, dan menghemat anggaran sekolah, Anda dapat menyisihkan donasi sukarela melalui platform Saweria.`}
+              {support.cardDescription || `Jika ${SITE_CONFIG.brandName} membantu jadwal bel di sekolah Anda, dukungan sukarela dapat disalurkan melalui Saweria.`}
             </p>
 
             {/* Saweria Action Button */}
@@ -93,10 +93,10 @@ export default async function DonationPage() {
                 <ArrowUpRight className="w-5 h-5 text-slate-950" />
               </a>
               <p className="text-xs text-slate-600 font-medium leading-relaxed">
-                {support.disclaimer || "Dukungan ini bersifat sukarela untuk mendukung keberlanjutan pengembangan. Aplikasi KRONABEL tetap 100% gratis digunakan untuk seluruh sekolah di Indonesia."}
+                {support.disclaimer || "Dukungan bersifat sukarela. Aplikasi KRONABEL tetap gratis untuk seluruh pengguna."}
               </p>
               <p className="text-[11px] text-slate-400">
-                Mendukung QRIS, GoPay, OVO, DANA, ShopeePay, LinkAja, dan transfer bank via Saweria.
+                Mendukung QRIS, e-wallet, dan transfer bank via Saweria.
               </p>
             </div>
           </div>
@@ -104,15 +104,15 @@ export default async function DonationPage() {
           <div className="mt-10 pt-8 border-t border-slate-100 grid grid-cols-1 sm:grid-cols-3 gap-6 text-center">
             <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100">
               <span className="text-emerald-700 font-bold block text-sm mb-1">100% Sukarela</span>
-              <p className="text-xs text-slate-500">Tidak ada paksaan nominal. Dukungan apa pun sangat berharga.</p>
+              <p className="text-xs text-slate-500">Tidak ada kewajiban atau nominal tertentu untuk berdonasi.</p>
             </div>
             <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100">
               <span className="text-emerald-700 font-bold block text-sm mb-1">Fitur Tetap Lengkap</span>
-              <p className="text-xs text-slate-500">Semua pengguna tetap menikmati seluruh fitur tanpa diskriminasi.</p>
+              <p className="text-xs text-slate-500">Semua sekolah memperoleh seluruh fitur tanpa pembatasan.</p>
             </div>
             <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100">
-              <span className="text-emerald-700 font-bold block text-sm mb-1">Bebas Iklan Selamanya</span>
-              <p className="text-xs text-slate-500">Aplikasi desktop tetap bersih tanpa banner iklan yang mengganggu.</p>
+              <span className="text-emerald-700 font-bold block text-sm mb-1">Tanpa Iklan di Aplikasi</span>
+              <p className="text-xs text-slate-500">Aplikasi desktop Windows bebas dari iklan atau pop-up berbayar.</p>
             </div>
           </div>
         </div>
@@ -120,41 +120,41 @@ export default async function DonationPage() {
         {/* Transparansi: Untuk Apa Dana Sukarela? */}
         <div className="bg-emerald-950 text-white rounded-3xl p-6 sm:p-10 mb-10 sm:mb-12 shadow-sm">
           <h3 className="text-xl sm:text-2xl font-bold mb-4 tracking-tight">
-            Transparansi Alokasi Dukungan
+            Penggunaan Dukungan
           </h3>
           <p className="text-sm text-emerald-200/90 leading-relaxed mb-6">
-            Dukungan dari para sahabat sekolah digunakan langsung untuk menopang kebutuhan teknis pengembangan:
+            Dukungan digunakan untuk biaya operasional dan pengembangan aplikasi:
           </p>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs sm:text-sm">
             <div className="flex items-start gap-3 bg-emerald-900/50 p-4 rounded-2xl border border-emerald-800">
               <CheckCircle2 className="w-5 h-5 text-amber-300 shrink-0 mt-0.5" />
               <div>
-                <span className="font-semibold text-white block">Infrastruktur & Domain Website</span>
-                <span className="text-emerald-200/80">Biaya sewa domain, bandwidth download, dan hosting server dokumentasi.</span>
+                <span className="font-semibold text-white block">Domain & Infrastruktur Website</span>
+                <span className="text-emerald-200/80">Biaya domain dan layanan server website dokumentasi.</span>
               </div>
             </div>
 
             <div className="flex items-start gap-3 bg-emerald-900/50 p-4 rounded-2xl border border-emerald-800">
               <CheckCircle2 className="w-5 h-5 text-amber-300 shrink-0 mt-0.5" />
               <div>
-                <span className="font-semibold text-white block">Produksi Audio & Voice Over</span>
-                <span className="text-emerald-200/80">Pengembangan pustaka nada bel baru dan narasi pengumuman sekolah standar.</span>
+                <span className="font-semibold text-white block">Produksi Audio Bel</span>
+                <span className="text-emerald-200/80">Pembuatan nada bel dan rekaman pengumuman sekolah.</span>
               </div>
             </div>
 
             <div className="flex items-start gap-3 bg-emerald-900/50 p-4 rounded-2xl border border-emerald-800">
               <CheckCircle2 className="w-5 h-5 text-amber-300 shrink-0 mt-0.5" />
               <div>
-                <span className="font-semibold text-white block">Perangkat Uji & Lab Kompatibilitas</span>
-                <span className="text-emerald-200/80">Pengujian rilis di berbagai varian hardware dan pembaruan Windows 10/11.</span>
+                <span className="font-semibold text-white block">Pengujian Perangkat</span>
+                <span className="text-emerald-200/80">Uji kompatibilitas pada Windows 10 dan Windows 11.</span>
               </div>
             </div>
 
             <div className="flex items-start gap-3 bg-emerald-900/50 p-4 rounded-2xl border border-emerald-800">
               <CheckCircle2 className="w-5 h-5 text-amber-300 shrink-0 mt-0.5" />
               <div>
-                <span className="font-semibold text-white block">Waktu & Energi Pengembang</span>
-                <span className="text-emerald-200/80">Menjaga kode tetap bersih, bebas bug, dan terus diperbarui secara berkala.</span>
+                <span className="font-semibold text-white block">Pemeliharaan Kode</span>
+                <span className="text-emerald-200/80">Perbaikan bug dan pembaruan fitur berkala.</span>
               </div>
             </div>
           </div>
@@ -162,23 +162,23 @@ export default async function DonationPage() {
 
         {/* Pertanyaan Seputar Dukungan Pengembang */}
         <div className="space-y-4">
-          <h3 className="text-xl font-bold text-slate-900 mb-4">Pertanyaan Seputar Dukungan Pengembang</h3>
+          <h3 className="text-xl font-bold text-slate-900 mb-4">Pertanyaan Seputar Dukungan</h3>
           
           <div className="bg-white p-6 rounded-2xl border border-slate-200">
             <h4 className="font-bold text-slate-900 text-sm mb-1">
-              Apakah sekolah kami wajib membayar jika menggunakan KRONABEL setiap hari?
+              Apakah sekolah wajib membayar untuk memakai KRONABEL?
             </h4>
             <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-              <strong>Sama sekali tidak.</strong> Aplikasi KRONABEL bebas digunakan oleh sekolah negeri, swasta, madrasah, pesantren, maupun instansi pendidikan lainnya secara cuma-cuma tanpa masa kedaluwarsa.
+              Tidak. Aplikasi KRONABEL gratis untuk sekolah negeri, swasta, madrasah, dan pesantren tanpa batas waktu.
             </p>
           </div>
 
           <div className="bg-white p-6 rounded-2xl border border-slate-200">
             <h4 className="font-bold text-slate-900 text-sm mb-1">
-              Bagaimana jika sekolah kami memiliki anggaran BOS atau komite yang ingin dialokasikan?
+              Bagaimana jika sekolah ingin memberikan dukungan resmi institusi?
             </h4>
             <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-              Anda dapat menggunakan tombol tautan resmi Saweria kami di atas, atau menghubungi pengembang jika memerlukan administrasi kwitansi dukungan institusi.
+              Dukungan dapat disalurkan melalui tautan Saweria di atas, atau hubungi pengembang melalui halaman Masukan jika memerlukan konfirmasi administrasi.
             </p>
           </div>
         </div>

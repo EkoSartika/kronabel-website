@@ -63,11 +63,11 @@ export function FeedbackForm() {
   };
 
   const categories = [
-    { id: "saran", label: "Saran", icon: Sparkles, desc: "Ide perbaikan alur atau kenyamanan penggunaan" },
-    { id: "fitur", label: "Permintaan Fitur", icon: MessageSquare, desc: "Usulan fungsi baru untuk jadwal atau audio" },
-    { id: "bug", label: "Laporan Bug", icon: Bug, desc: "Kendala teknis atau galat sistem saat aplikasi berjalan" },
-    { id: "kritik", label: "Kritik", icon: MessageCircle, desc: "Evaluasi obyektif untuk kemajuan software" },
-    { id: "lainnya", label: "Lainnya", icon: HelpCircle, desc: "Pertanyaan atau masukan seputar proyek KRONABEL" },
+    { id: "saran", label: "Saran", icon: Sparkles, desc: "Usulan perbaikan tampilan atau alur" },
+    { id: "fitur", label: "Permintaan Fitur", icon: MessageSquare, desc: "Usulan fitur jadwal atau audio" },
+    { id: "bug", label: "Laporan Bug", icon: Bug, desc: "Kendala teknis saat aplikasi berjalan" },
+    { id: "kritik", label: "Kritik", icon: MessageCircle, desc: "Masukan evaluasi penggunaan" },
+    { id: "lainnya", label: "Lainnya", icon: HelpCircle, desc: "Pertanyaan seputar KRONABEL" },
   ];
 
   return (
@@ -77,13 +77,13 @@ export function FeedbackForm() {
         <div className="text-center max-w-2xl mx-auto mb-12">
           <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-100 text-emerald-950 text-xs font-semibold uppercase tracking-wider mb-4 border border-emerald-200">
             <MessageSquare className="w-4 h-4 text-emerald-700" />
-            Kotak Suara Pengguna
+            Saran &amp; Masukan
           </div>
           <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-slate-900 tracking-tight">
-            Saran & Masukan <span className="text-emerald-800">{SITE_CONFIG.brandName}</span>
+            Saran &amp; Masukan <span className="text-emerald-800">{SITE_CONFIG.brandName}</span>
           </h1>
           <p className="mt-4 text-base sm:text-lg text-slate-600 leading-relaxed">
-            Suara Anda sangat berharga bagi kami. Sampaikan evaluasi, laporan kendala teknis, atau permintaan fitur untuk menyempurnakan aplikasi bel sekolah otomatis ini.
+            Kirim saran, laporan kendala, atau permintaan fitur untuk pengembangan KRONABEL.
           </p>
         </div>
 
@@ -257,12 +257,12 @@ export function FeedbackForm() {
                   <Shield className="w-5 h-5" />
                 </div>
                 <div>
-                  <h3 className="text-sm font-bold text-slate-900">Jaminan Privasi Pengguna</h3>
-                  <p className="text-xs text-slate-500">Kerahasiaan data Anda terlindungi</p>
+                  <h3 className="text-sm font-bold text-slate-900">Privasi Pengguna</h3>
+                  <p className="text-xs text-slate-500">Data masukan terjaga kerahasiaannya</p>
                 </div>
               </div>
               <p className="text-xs text-slate-600 leading-relaxed">
-                Informasi identitas dan email yang Anda cantumkan hanya digunakan untuk keperluan klarifikasi teknis pengembangan KRONABEL. Kami tidak akan pernah membagikan atau mempublikasikan data Anda.
+                Nama dan email bersifat opsional dan hanya dipakai untuk menindaklanjuti masukan teknis, tanpa dibagikan kepada pihak luar.
               </p>
             </div>
 
@@ -272,14 +272,14 @@ export function FeedbackForm() {
                 Mengalami Kendala Teknis?
               </h3>
               <p className="text-xs text-slate-600 leading-relaxed">
-                Sebelum mengirim laporan, Anda dapat memeriksa modul pemecahan masalah resmi di halaman panduan.
+                Periksa solusi kendala umum terlebih dahulu pada halaman Panduan.
               </p>
               <div className="pt-2">
                 <Link
-                  href="/panduan#troubleshooting"
+                  href="/panduan#troubleshoot"
                   className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-800 hover:text-emerald-950 transition"
                 >
-                  Buka Modul Troubleshooting &rarr;
+                  Buka Solusi Masalah &rarr;
                 </Link>
               </div>
             </div>

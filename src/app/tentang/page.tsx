@@ -8,13 +8,13 @@ export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: `Tentang ${SITE_CONFIG.brandName} — Software Bel Sekolah Otomatis Gratis`,
-  description: `Mengenal ${SITE_CONFIG.brandName}, inisiatif software bel sekolah otomatis Windows gratis dan mandiri untuk mendukung ketertiban waktu belajar seluruh sekolah di Indonesia secara 100% offline.`,
+  description: `Mengenal ${SITE_CONFIG.brandName}, aplikasi bel sekolah otomatis Windows gratis dan 100% offline untuk mendukung ketertiban jadwal sekolah.`,
   alternates: {
     canonical: `${SITE_CONFIG.siteUrl}/tentang`,
   },
   openGraph: {
     title: `Tentang ${SITE_CONFIG.brandName} — Software Bel Sekolah Otomatis Gratis`,
-    description: `Mengenal ${SITE_CONFIG.brandName}, perangkat lunak bel sekolah otomatis Windows gratis dan mandiri untuk sekolah di Indonesia.`,
+    description: `Mengenal ${SITE_CONFIG.brandName}, aplikasi bel sekolah otomatis Windows gratis dan offline untuk sekolah.`,
     url: `${SITE_CONFIG.siteUrl}/tentang`,
     images: [
       {
@@ -28,7 +28,7 @@ export const metadata: Metadata = {
   twitter: {
     card: "summary_large_image",
     title: `Tentang ${SITE_CONFIG.brandName} — Software Bel Sekolah Otomatis`,
-    description: `Inisiatif perangkat lunak bel sekolah otomatis Windows gratis dan mandiri untuk pendidikan Indonesia.`,
+    description: `Aplikasi bel sekolah otomatis Windows gratis dan offline untuk ketertiban jadwal sekolah.`,
     images: ["/images/screenshot_real_compact.png"],
   },
 };
@@ -36,11 +36,11 @@ export const metadata: Metadata = {
 export default async function AboutPage() {
   const intro = await getPublicPageContent("about.intro", {
     title: `Mengenal ${SITE_CONFIG.brandName}`,
-    subtitle: "Inisiatif perangkat lunak bel sekolah otomatis yang handal, elegan, dan didedikasikan sepenuhnya untuk pendidikan di Indonesia.",
+    subtitle: "Aplikasi bel sekolah otomatis berbasis Windows untuk mendukung ketertiban jadwal belajar di sekolah.",
     purposeTitle: "Latar Belakang & Tujuan",
-    purposeSubtitle: "Menghadirkan ketertiban waktu belajar tanpa biaya tinggi",
-    paragraph1: "Ketepatan pergantian jam pelajaran merupakan salah satu fondasi disiplin di lingkungan sekolah. Namun, banyak sekolah masih bergantung pada pemukulan bel manual oleh petugas piket yang rentan terlambat, atau terbebani oleh perangkat bel digital impor berbiaya jutaan rupiah yang sulit diatur jadwalnya.",
-    paragraph2: `${SITE_CONFIG.brandName} hadir sebagai solusi perangkat lunak Windows yang dapat dipasang langsung pada komputer ruang guru atau ruang piket. Dengan menghubungkan output audio komputer ke amplifier pengeras suara sekolah, seluruh jadwal bel berbunyi secara presisi, teratur, dan otomatis setiap hari.`,
+    purposeSubtitle: "Ketertiban waktu belajar dengan pengoperasian praktis",
+    paragraph1: "Ketepatan jam pelajaran membantu menjaga kedisiplinan sekolah. Pemukulan bel manual oleh petugas piket rentan terlambat, sementara perangkat bel khusus sering kali mahal dan rumit diatur.",
+    paragraph2: `${SITE_CONFIG.brandName} dipasang langsung di komputer ruang piket atau ruang guru. Hubungkan output audio komputer ke amplifier sekolah agar seluruh jadwal bel berbunyi otomatis setiap hari.`,
   });
 
   return (
@@ -58,7 +58,7 @@ export default async function AboutPage() {
             </span>
           </h1>
           <p className="mt-6 text-base sm:text-lg text-slate-600 leading-relaxed max-w-2xl mx-auto">
-            {intro.subtitle || "Inisiatif perangkat lunak bel sekolah otomatis yang handal, elegan, dan didedikasikan sepenuhnya untuk pendidikan di Indonesia."}
+            {intro.subtitle || "Aplikasi bel sekolah otomatis berbasis Windows untuk mendukung ketertiban jadwal belajar di sekolah."}
           </p>
         </div>
 
@@ -70,7 +70,7 @@ export default async function AboutPage() {
             </div>
             <div>
               <h2 className="text-xl font-bold text-slate-900">{intro.purposeTitle || "Latar Belakang & Tujuan"}</h2>
-              <p className="text-xs text-slate-500">{intro.purposeSubtitle || "Menghadirkan ketertiban waktu belajar tanpa biaya tinggi"}</p>
+              <p className="text-xs text-slate-500">{intro.purposeSubtitle || "Ketertiban waktu belajar dengan pengoperasian praktis"}</p>
             </div>
           </div>
           <p className="text-sm sm:text-base text-slate-700 leading-relaxed">
@@ -89,7 +89,7 @@ export default async function AboutPage() {
             </div>
             <h3 className="font-bold text-slate-900 text-base">100% Offline Lokal</h3>
             <p className="text-xs text-slate-600 leading-relaxed">
-              Tidak membutuhkan koneksi internet saat bertugas. Basis data dan berkas suara tersimpan aman di hard disk komputer sekolah.
+              Berjalan tanpa internet. Jadwal dan berkas suara tersimpan langsung di komputer sekolah.
             </p>
           </div>
 
@@ -99,7 +99,7 @@ export default async function AboutPage() {
             </div>
             <h3 className="font-bold text-slate-900 text-base">Gratis Tanpa Lisensi</h3>
             <p className="text-xs text-slate-600 leading-relaxed">
-              Bebas digunakan tanpa biaya registrasi, tanpa kunci serial (product key), dan tanpa batas waktu kedaluwarsa.
+              Digunakan bebas tanpa biaya registrasi, product key, atau batas masa berlaku.
             </p>
           </div>
 
@@ -107,18 +107,18 @@ export default async function AboutPage() {
             <div className="w-9 h-9 rounded-lg bg-amber-50 text-amber-700 flex items-center justify-center">
               <Heart className="w-5 h-5" />
             </div>
-            <h3 className="font-bold text-slate-900 text-base">Dukungan Pengembang</h3>
+            <h3 className="font-bold text-slate-900 text-base">Dukungan Sukarela</h3>
             <p className="text-xs text-slate-600 leading-relaxed">
-              Keberlanjutan proyek didukung melalui donasi sukarela komunitas pendidikan yang merasa terbantu oleh aplikasi ini.
+              Pengembangan didukung secara sukarela melalui donasi pengguna yang terbantu.
             </p>
           </div>
         </div>
 
         {/* CTA Bawah */}
         <div className="bg-emerald-950 rounded-3xl p-6 sm:p-10 text-white text-center space-y-4">
-          <h3 className="text-xl sm:text-2xl font-bold tracking-tight">Siap Mencoba KRONABEL di Sekolah Anda?</h3>
+          <h3 className="text-xl sm:text-2xl font-bold tracking-tight">Unduh dan Pasang KRONABEL</h3>
           <p className="text-xs sm:text-sm text-emerald-200/90 max-w-xl mx-auto leading-relaxed">
-            Unduh aplikasinya secara cuma-cuma dan ikuti petunjuk konfigurasi jadwal langkah demi langkah.
+            Dapatkan installer resmi dan ikuti panduan konfigurasi jadwal langkah demi langkah.
           </p>
           <div className="pt-2 flex flex-col sm:flex-row items-center justify-center gap-3">
             <Link

@@ -56,7 +56,7 @@ export default function GuidePage() {
             Panduan Penggunaan {SITE_CONFIG.brandName}
           </h1>
           <p className="mt-4 text-base sm:text-lg text-slate-600 leading-relaxed">
-            Petunjuk operasional lengkap dan terperinci untuk operator sekolah, staf kurikulum, dan teknisi komputer.
+            Petunjuk pemasangan, pengaturan jadwal, audio, dan penanganan kendala untuk operator sekolah.
           </p>
         </div>
 
@@ -130,10 +130,10 @@ export default function GuidePage() {
                 <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200">
                   <h4 className="font-bold text-slate-900 text-xs uppercase tracking-wider mb-1 flex items-center gap-1.5">
                     <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-                    Pengaturan Daya Komputer (Penting!)
+                    Pengaturan Daya Komputer
                   </h4>
                   <p className="text-xs text-slate-600 leading-relaxed">
-                    Agar bel dapat berbunyi sepanjang hari sekolah tanpa gangguan, pastikan pengaturan Sleep pada Windows diatur ke <strong>&ldquo;Never&rdquo;</strong> (Tidak Pernah Tidur). Buka <em>Windows Settings &rarr; System &rarr; Power & sleep &rarr; Saat dicolokkan ke listrik, ubah Sleep menjadi &ldquo;Never&rdquo;</em>. Layar monitor boleh mati, namun CPU harus tetap aktif.
+                    Agar bel berbunyi sepanjang hari sekolah, atur opsi Sleep Windows ke <strong>Never</strong> di <em>Settings &rarr; System &rarr; Power &amp; sleep</em>. Layar boleh mati, tetapi komputer harus tetap aktif.
                   </p>
                 </div>
               </div>
@@ -143,27 +143,26 @@ export default function GuidePage() {
             <section id="jadwal" className="bg-white rounded-3xl p-7 sm:p-9 shadow-sm border border-slate-200 scroll-mt-24">
               <div className="mb-6 pb-4 border-b border-slate-100">
                 <h2 className="text-xl sm:text-2xl font-bold text-slate-900">2. Pengaturan Jam & Jadwal Bel</h2>
-                <p className="text-xs text-slate-500 mt-1">Menyusun jadwal harian masuk, pergantian jam, dan pulang</p>
+                <p className="text-xs text-slate-500 mt-1">Menyusun jadwal masuk, pergantian jam, dan pulang</p>
               </div>
 
               <div className="space-y-4 text-sm text-slate-700 leading-relaxed">
                 <p>
-                  Aplikasi dilengkapi jam digital besar presisi tinggi yang sinkron dengan jam internal Windows. Di sebelah kanan jam digital terdapat tabel jadwal aktif untuk hari berjalan.
+                  Jam digital aplikasi tersinkronisasi dengan jam Windows dan menampilkan tabel jadwal hari berjalan.
                 </p>
 
-                <h3 className="text-base font-bold text-slate-900 pt-2">Langkah Mengatur Jadwal Bel:</h3>
+                <h3 className="text-base font-bold text-slate-900 pt-2">Langkah Mengatur Jadwal:</h3>
                 <ol className="list-decimal list-inside space-y-2 text-slate-600 pl-1">
-                  <li>Klik tombol <strong>Setting</strong> di layar utama untuk masuk ke Panel Administrasi.</li>
-                  <li>Masukkan PIN administrator jika proteksi keamanan aktif (secara default dapat langsung diakses atau diatur di tab Pengaturan).</li>
-                  <li>Pilih tab <strong>Kelola Jadwal</strong>.</li>
-                  <li>Pilih <strong>Hari</strong> (misal: Senin s/d Jumat) dan <strong>Profil</strong> yang ingin diedit.</li>
-                  <li>Tentukan <strong>Waktu</strong> (Jam:Menit, format 24 jam misalnya <code className="bg-slate-100 px-1 py-0.5 rounded font-mono text-xs">07:00</code>).</li>
-                  <li>Pilih <strong>Audio Bel</strong> dari menu dropdown (contoh: <code className="bg-slate-100 px-1 py-0.5 rounded font-mono text-xs">[BEL A] Masuk Kelas</code>).</li>
-                  <li>Tulis keterangan aktivitas (misal: <em>Jam Masuk Pelajaran Pertama</em>) dan klik <strong>Tambah / Simpan Jadwal</strong>.</li>
+                  <li>Klik tombol <strong>Setting</strong> di jendela utama.</li>
+                  <li>Masukkan PIN administrator jika proteksi PIN diaktifkan.</li>
+                  <li>Buka tab <strong>Kelola Jadwal</strong>, lalu pilih <strong>Hari</strong> dan <strong>Profil</strong>.</li>
+                  <li>Masukkan <strong>Waktu</strong> format 24 jam (misal: <code className="bg-slate-100 px-1 py-0.5 rounded font-mono text-xs">07:00</code>).</li>
+                  <li>Pilih <strong>Audio Bel</strong> (contoh: <code className="bg-slate-100 px-1 py-0.5 rounded font-mono text-xs">[BEL A] Masuk Kelas</code>) dan keterangan kegiatan.</li>
+                  <li>Klik <strong>Tambah / Simpan Jadwal</strong>.</li>
                 </ol>
 
                 <div className="bg-amber-50/70 p-4 rounded-2xl border border-amber-200 text-xs text-amber-950">
-                  <strong>Indikator Jadwal Berikutnya:</strong> Di bagian bawah panel jadwal beranda, aplikasi secara otomatis menampilkan jadwal bel berikutnya dan menghitung mundur waktu yang tersisa sehingga operator piket dapat memantau dengan tepat.
+                  <strong>Jadwal Berikutnya:</strong> Panel jadwal otomatis menampilkan bel terdekat beserta hitung mundurnya.
                 </div>
               </div>
             </section>
@@ -172,35 +171,35 @@ export default function GuidePage() {
             <section id="profil" className="bg-white rounded-3xl p-7 sm:p-9 shadow-sm border border-slate-200 scroll-mt-24">
               <div className="mb-6 pb-4 border-b border-slate-100">
                 <h2 className="text-xl sm:text-2xl font-bold text-slate-900">3. Penggunaan Multi-Profil</h2>
-                <p className="text-xs text-slate-500 mt-1">Beralih jadwal dengan 1 klik tanpa harus menghapus jadwal reguler</p>
+                <p className="text-xs text-slate-500 mt-1">Ganti profil jadwal dalam satu klik tanpa menghapus jadwal reguler</p>
               </div>
 
               <div className="space-y-4 text-sm text-slate-700 leading-relaxed">
                 <p>
-                  Salah satu fitur unggulan KRONABEL adalah sistem <strong>Multi-Profil Terisolasi</strong>. Setiap profil menyimpan rangkaian jadwalnya masing-masing secara independen.
+                  Setiap profil menyimpan daftar jadwal secara terpisah sesuai kebutuhan kegiatan sekolah:
                 </p>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 my-4">
                   <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200">
                     <span className="font-bold text-emerald-900 block mb-1">Profil Reguler</span>
-                    <p className="text-xs text-slate-600">Jadwal standar kegiatan belajar mengajar sehari-hari (45 menit per jam pelajaran).</p>
+                    <p className="text-xs text-slate-600">Jadwal kegiatan belajar harian standar.</p>
                   </div>
                   <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200">
                     <span className="font-bold text-emerald-900 block mb-1">Profil Khusus Ramadan</span>
-                    <p className="text-xs text-slate-600">Jadwal yang telah disesuaikan dengan pengurangan durasi jam belajar selama bulan puasa.</p>
+                    <p className="text-xs text-slate-600">Jadwal dengan durasi jam belajar lebih pendek selama Ramadan.</p>
                   </div>
                   <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200">
                     <span className="font-bold text-emerald-900 block mb-1">Profil Ujian / Asesmen</span>
-                    <p className="text-xs text-slate-600">Jadwal khusus saat PAS, PAT, US, atau Asesmen Nasional dengan jeda antar sesi pengawasan.</p>
+                    <p className="text-xs text-slate-600">Jadwal khusus pelaksanaan PAS, PAT, atau ujian sekolah.</p>
                   </div>
                   <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200">
                     <span className="font-bold text-emerald-900 block mb-1">Profil Kustom Bebas</span>
-                    <p className="text-xs text-slate-600">Buat profil baru dengan nama apa pun (misal: <em>Classmeeting</em> atau <em>Peringatan Hari Besar</em>).</p>
+                    <p className="text-xs text-slate-600">Profil tambahan untuk acara khusus seperti classmeeting.</p>
                   </div>
                 </div>
 
                 <p>
-                  <strong>Cara Mengganti Profil Aktif:</strong> Klik tombol pill bertuliskan <em>&ldquo;Profil: [Nama Profil]&rdquo;</em> di pojok kanan atas jendela utama, atau pilih profil melalui menu Setting. Seluruh tabel jadwal akan langsung berganti seketika.
+                  <strong>Cara Mengganti Profil:</strong> Klik tombol <em>&ldquo;Profil: [Nama Profil]&rdquo;</em> di pojok kanan atas jendela utama, atau pilih melalui menu Setting.
                 </p>
               </div>
             </section>
@@ -251,15 +250,12 @@ export default function GuidePage() {
                 <div className="bg-emerald-50/70 p-5 rounded-2xl border border-emerald-200 mt-4 space-y-2">
                   <h3 className="font-bold text-emerald-950 text-sm flex items-center gap-2">
                     <Volume2 className="w-4 h-4 text-emerald-700" />
-                    Pengaturan Perangkat Output Audio (Speaker Eksternal & Internal):
+                    Pengaturan Perangkat Output Audio
                   </h3>
-                  <p className="text-xs text-slate-700 leading-relaxed">
-                    KRONABEL dilengkapi sistem perutean audio dinamis yang mendukung speaker eksternal (jack audio 3,5 mm) dan speaker internal:
-                  </p>
                   <ul className="list-disc list-inside space-y-1 text-xs text-slate-600 pl-1">
-                    <li><strong>Mode Otomatis (Default):</strong> Suara bel otomatis dialirkan ke speaker eksternal begitu kabel jack 3,5 mm dicolokkan ke komputer, tanpa perlu menutup aplikasi.</li>
-                    <li><strong>Pilihan Perangkat Manual:</strong> Operator dapat mengunci output ke perangkat speaker tertentu melalui menu Setting. Jika kabel dicabut, sistem jatuh ke default Windows sementara agar bel tidak bisu.</li>
-                    <li><strong>Tombol Segarkan Perangkat & Tes Suara:</strong> Tombol <em>Segarkan Perangkat</em> memindai ulang perangkat yang baru tersambung, dan tombol <em>Tes Suara</em> memutar audio nyata langsung ke speaker target untuk memastikan audio keluar dengan lantang dan jernih.</li>
+                    <li><strong>Mode Otomatis (Default):</strong> Suara dialirkan ke speaker eksternal saat kabel jack 3,5 mm terpasang.</li>
+                    <li><strong>Pilihan Manual:</strong> Pilih speaker tertentu di menu Setting. Jika kabel dicabut, suara kembali ke default Windows.</li>
+                    <li><strong>Segarkan Perangkat &amp; Tes Suara:</strong> Pindai ulang perangkat yang baru terpasang dan uji volume speaker target.</li>
                   </ul>
                 </div>
               </div>
@@ -268,29 +264,29 @@ export default function GuidePage() {
             {/* Bagian 5: Bel Manual & Sistem Interupsi */}
             <section id="manual" className="bg-white rounded-3xl p-7 sm:p-9 shadow-sm border border-slate-200 scroll-mt-24">
               <div className="mb-6 pb-4 border-b border-slate-100">
-                <h2 className="text-xl sm:text-2xl font-bold text-slate-900">5. Bel Manual & Sistem Interupsi Suara</h2>
-                <p className="text-xs text-slate-500 mt-1">Mekanisme pemutaran audio real-time dan proteksi jadwal terlewat</p>
+                <h2 className="text-xl sm:text-2xl font-bold text-slate-900">5. Bel Manual & Interupsi Audio</h2>
+                <p className="text-xs text-slate-500 mt-1">Aturan pemutaran bel manual dan pencatatan jadwal terlewat</p>
               </div>
 
               <div className="space-y-4 text-sm text-slate-700 leading-relaxed">
                 <p>
-                  Di bawah jam digital, tersedia panel Bel Manual berisi tombol cepat <strong>BEL A sampai BEL N</strong> serta tombol <strong>TES 1 sampai TES 5</strong>.
+                  Panel Bel Manual menyediakan tombol cepat <strong>BEL A–BEL N</strong> dan tombol uji <strong>TES 1–TES 5</strong>.
                 </p>
 
                 <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-3">
-                  <h3 className="font-bold text-slate-900 text-sm">Aturan Sistem Audio Terpusat (Single Active Controller):</h3>
+                  <h3 className="font-bold text-slate-900 text-sm">Aturan Pemutaran Audio:</h3>
                   <div className="space-y-2 text-xs text-slate-600">
                     <div className="flex items-start gap-2">
                       <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 mt-1.5 shrink-0"></span>
-                      <span><strong>Single Active Audio:</strong> Hanya satu nada bel yang berbunyi pada satu waktu. Tidak ada risiko dua audio bertabrakan secara bersamaan.</span>
+                      <span><strong>Satu Audio Aktif:</strong> Hanya satu nada bel yang diputar pada satu waktu.</span>
                     </div>
                     <div className="flex items-start gap-2">
                       <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 mt-1.5 shrink-0"></span>
-                      <span><strong>Interupsi Manual Instan:</strong> Jika operator memencet tombol bel manual lain saat sebuah audio sedang berbunyi, audio lama langsung terhenti seketika dan audio baru langsung dimainkan.</span>
+                      <span><strong>Interupsi Instan:</strong> Menekan tombol bel manual lain menghentikan audio yang sedang berjalan.</span>
                     </div>
                     <div className="flex items-start gap-2">
                       <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 mt-1.5 shrink-0"></span>
-                      <span><strong>Proteksi Jadwal Terlewat (Missed):</strong> Jika jadwal otomatis bertepatan dengan operator yang sedang membunyikan bel manual, jadwal otomatis tersebut akan dilewati (tidak diputar bertumpuk) dan dicatat sebagai jadwal terlewat di log sistem demi ketertiban pengumuman.</span>
+                      <span><strong>Jadwal Terlewat:</strong> Jika bel manual aktif saat jadwal tiba, jadwal tersebut dilewati dan dicatat di log riwayat.</span>
                     </div>
                   </div>
                 </div>
@@ -300,23 +296,23 @@ export default function GuidePage() {
             {/* Bagian 6: Kontrol Stop & Scheduler ON/OFF */}
             <section id="kontrol" className="bg-white rounded-3xl p-7 sm:p-9 shadow-sm border border-slate-200 scroll-mt-24">
               <div className="mb-6 pb-4 border-b border-slate-100">
-                <h2 className="text-xl sm:text-2xl font-bold text-slate-900">6. Tombol Stop & Kontrol Scheduler ON/OFF</h2>
-                <p className="text-xs text-slate-500 mt-1">Kontrol penuh atas audio dan penjadwal bel otomatis</p>
+                <h2 className="text-xl sm:text-2xl font-bold text-slate-900">6. Tombol Stop &amp; Kontrol Scheduler ON/OFF</h2>
+                <p className="text-xs text-slate-500 mt-1">Menghentikan audio atau menjeda jadwal otomatis</p>
               </div>
 
               <div className="space-y-4 text-sm text-slate-700 leading-relaxed">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div className="p-4 rounded-2xl bg-amber-50/60 border border-amber-200/80">
-                    <span className="font-bold text-amber-950 block mb-1">Tombol Stop Darurat</span>
+                    <span className="font-bold text-amber-950 block mb-1">Tombol Stop</span>
                     <p className="text-xs text-amber-900/90 leading-relaxed">
-                      Tombol berwarna cokelat kemerahan di sebelah tombol Setting. Berfungsi menghentikan audio yang sedang berbunyi seketika tanpa mematikan penjadwal otomatis. Berguna saat audio salah dipilih atau kepala sekolah sedang memberikan arahan mendadak.
+                      Menghentikan audio yang sedang diputar seketika tanpa mematikan penjadwal otomatis.
                     </p>
                   </div>
 
                   <div className="p-4 rounded-2xl bg-emerald-50/60 border border-emerald-200/80">
-                    <span className="font-bold text-emerald-950 block mb-1">Toggle Scheduler ON / OFF</span>
+                    <span className="font-bold text-emerald-950 block mb-1">Scheduler ON / OFF</span>
                     <p className="text-xs text-emerald-900/90 leading-relaxed">
-                      Tombol hijau <strong>ON</strong> dan tombol merah <strong>OFF</strong>. Tombol OFF menonaktifkan trigger bel otomatis (misal saat hari libur semester atau rapat guru). Meskipun scheduler OFF, operator tetap dapat membunyikan bel manual kapan pun.
+                      Matikan (<strong>OFF</strong>) saat hari libur agar jadwal otomatis tidak berbunyi. Bel manual tetap bisa digunakan.
                     </p>
                   </div>
                 </div>
@@ -326,27 +322,27 @@ export default function GuidePage() {
             {/* Bagian 7: Backup & Restore */}
             <section id="backup" className="bg-white rounded-3xl p-7 sm:p-9 shadow-sm border border-slate-200 scroll-mt-24">
               <div className="mb-6 pb-4 border-b border-slate-100">
-                <h2 className="text-xl sm:text-2xl font-bold text-slate-900">7. Backup & Restore Database</h2>
-                <p className="text-xs text-slate-500 mt-1">Mengamankan konfigurasi jadwal sekolah dan memindahkan ke komputer baru</p>
+                <h2 className="text-xl sm:text-2xl font-bold text-slate-900">7. Backup &amp; Restore Database</h2>
+                <p className="text-xs text-slate-500 mt-1">Mencadangkan jadwal sekolah atau memindahkannya ke komputer lain</p>
               </div>
 
               <div className="space-y-4 text-sm text-slate-700 leading-relaxed">
                 <p>
-                  Seluruh jadwal, daftar profil, dan konfigurasi aplikasi disimpan dalam satu berkas database SQLite yang aman: <code className="bg-slate-100 px-1.5 py-0.5 rounded font-mono text-xs text-slate-900">bel_sekolah.db</code>.
+                  Jadwal, profil, dan pengaturan disimpan di database SQLite <code className="bg-slate-100 px-1.5 py-0.5 rounded font-mono text-xs text-slate-900">bel_sekolah.db</code>.
                 </p>
 
                 <div className="space-y-3">
                   <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200">
-                    <p className="font-semibold text-slate-900 text-xs mb-1">Mencadangkan Data (Backup):</p>
+                    <p className="font-semibold text-slate-900 text-xs mb-1">Backup Database:</p>
                     <p className="text-xs text-slate-600">
-                      Masuk ke menu <strong>Setting &rarr; Tab Database &rarr; Klik tombol &ldquo;Backup Database&rdquo;</strong>. Pilih lokasi penyimpanan yang aman (misalnya flashdisk atau Google Drive sekolah). Berkas akan disimpan dengan cap waktu tanggal pencadangan.
+                      Buka <strong>Setting &rarr; Database &rarr; Backup Database</strong>, lalu simpan berkas cadangan di flashdisk atau folder aman.
                     </p>
                   </div>
 
                   <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200">
-                    <p className="font-semibold text-slate-900 text-xs mb-1">Memulihkan Data (Restore):</p>
+                    <p className="font-semibold text-slate-900 text-xs mb-1">Restore Database:</p>
                     <p className="text-xs text-slate-600">
-                      Jika komputer sekolah diganti atau diinstall ulang, cukup instal kembali aplikasi KRONABEL, buka menu <strong>Setting &rarr; Tab Database &rarr; Klik tombol &ldquo;Restore Database&rdquo;</strong>, lalu pilih berkas backup Anda. Seluruh jadwal dan profil akan kembali seketika tanpa perlu disetting ulang dari awal.
+                      Buka <strong>Setting &rarr; Database &rarr; Restore Database</strong>, lalu pilih berkas cadangan untuk memulihkan seluruh jadwal.
                     </p>
                   </div>
                 </div>
@@ -357,44 +353,44 @@ export default function GuidePage() {
             <section id="troubleshoot" className="bg-white rounded-3xl p-7 sm:p-9 shadow-sm border border-slate-200 scroll-mt-24">
               <div className="mb-6 pb-4 border-b border-slate-100">
                 <h2 className="text-xl sm:text-2xl font-bold text-slate-900">8. Solusi Masalah (Troubleshooting)</h2>
-                <p className="text-xs text-slate-500 mt-1">Penyelesaian cepat kendala teknis yang umum dihadapi di sekolah</p>
+                <p className="text-xs text-slate-500 mt-1">Langkah penanganan kendala teknis yang umum ditemui</p>
               </div>
 
               <div className="space-y-4 text-sm text-slate-700 leading-relaxed">
                 <div className="border border-slate-200 rounded-2xl p-5 space-y-2">
                   <h3 className="font-bold text-slate-900 flex items-center gap-2">
                     <AlertCircle className="w-4 h-4 text-amber-600 shrink-0" />
-                    Audio bel tidak terdengar sama sekali
+                    Audio bel tidak terdengar
                   </h3>
                   <ul className="list-disc list-inside space-y-1 text-xs text-slate-600 pl-2">
-                    <li>Periksa kabel jack audio 3,5 mm dari port audio komputer menuju amplifier pengeras suara sekolah.</li>
-                    <li>Pastikan amplifier dalam keadaan menyala dan volume input tidak berada pada posisi nol atau mute.</li>
-                    <li>Buka menu <strong>Setting &rarr; Audio & Pemutaran Bel</strong> di KRONABEL: pastikan perangkat output terpilih (Otomatis atau nama speaker eksternal Anda), klik <strong>Segarkan Perangkat</strong>, lalu tekan tombol <strong>Tes Suara</strong>.</li>
-                    <li>Periksa ikon speaker di pojok kanan bawah Windows taskbar: pastikan volume master Windows minimal 80%.</li>
-                    <li>Uji dengan memencet salah satu tombol <strong>TES 1</strong> pada panel aplikasi.</li>
+                    <li>Periksa kabel jack 3,5 mm dari komputer ke amplifier sekolah.</li>
+                    <li>Pastikan amplifier menyala dan volume input tidak nol atau mute.</li>
+                    <li>Buka <strong>Setting &rarr; Audio &amp; Pemutaran Bel</strong>, pilih perangkat output (Otomatis atau speaker eksternal), klik <strong>Segarkan Perangkat</strong>, lalu <strong>Tes Suara</strong>.</li>
+                    <li>Pastikan volume Windows taskbar minimal 80%.</li>
+                    <li>Uji bunyi memakai tombol <strong>TES 1</strong> di panel utama.</li>
                   </ul>
                 </div>
 
                 <div className="border border-slate-200 rounded-2xl p-5 space-y-2">
                   <h3 className="font-bold text-slate-900 flex items-center gap-2">
                     <AlertCircle className="w-4 h-4 text-amber-600 shrink-0" />
-                    Jam di aplikasi tidak cocok dengan jam dinding sekolah
+                    Jam aplikasi tidak sesuai jam sekolah
                   </h3>
                   <ul className="list-disc list-inside space-y-1 text-xs text-slate-600 pl-2">
-                    <li>Aplikasi KRONABEL menggunakan waktu sistem komputer Windows. Buka <em>Windows Settings &rarr; Time & Language &rarr; Date & time</em>.</li>
-                    <li>Aktifkan <strong>&ldquo;Set time automatically&rdquo;</strong> dan pastikan zona waktu sesuai (WIB: UTC+07:00, WITA: UTC+08:00, WIT: UTC+09:00).</li>
-                    <li>Klik <strong>&ldquo;Sync now&rdquo;</strong> agar jam komputer terkalibrasi dengan server waktu nasional.</li>
+                    <li>KRONABEL mengikuti waktu sistem Windows. Buka <em>Settings &rarr; Time &amp; Language &rarr; Date &amp; time</em>.</li>
+                    <li>Aktifkan <strong>Set time automatically</strong> dan pilih zona waktu sesuai wilayah (WIB UTC+07:00, WITA UTC+08:00, WIT UTC+09:00).</li>
+                    <li>Klik <strong>Sync now</strong> untuk menyinkronkan jam komputer.</li>
                   </ul>
                 </div>
 
                 <div className="border border-slate-200 rounded-2xl p-5 space-y-2">
                   <h3 className="font-bold text-slate-900 flex items-center gap-2">
                     <AlertCircle className="w-4 h-4 text-amber-600 shrink-0" />
-                    Jadwal bel tiba-tiba terlewat saat komputer ditinggal lama
+                    Jadwal bel terlewat saat komputer ditinggal
                   </h3>
                   <ul className="list-disc list-inside space-y-1 text-xs text-slate-600 pl-2">
-                    <li>Penyebab paling umum: Windows masuk ke mode Sleep / Hibernasi otomatis karena tidak ada aktivitas keyboard atau mouse.</li>
-                    <li>Solusi: Masuk ke pengaturan Windows Power & Sleep, ubah opsi <em>&ldquo;When plugged in, PC goes to sleep after&rdquo;</em> menjadi <strong>Never</strong>.</li>
+                    <li>Penyebab umum: Windows masuk mode Sleep atau Hibernasi saat komputer tidak dipakai.</li>
+                    <li>Solusi: Di Windows Power &amp; Sleep, ubah <em>&ldquo;When plugged in, PC goes to sleep after&rdquo;</em> menjadi <strong>Never</strong>.</li>
                   </ul>
                 </div>
               </div>

@@ -38,38 +38,38 @@ export default function ChangelogPage() {
       badge: "Rilis Terbaru (Stabil)",
       badgeColor: "bg-emerald-100 text-emerald-900 border-emerald-300",
       isLatest: true,
-      title: "Pengerasan Keamanan Data, Responsivitas Multi-DPI & Perbaikan Uninstall",
+      title: "Peningkatan Keamanan Data, Multi-DPI & Uninstall",
       summary:
-        "Rilis stabilisasi menyeluruh untuk Windows 10 dan Windows 11 (64-bit) yang menyempurnakan keandalan proses uninstall dan upgrade, perlindungan migrasi data pengguna, adaptasi tata letak lintas resolusi serta Windows Display Scaling, keandalan penjadwalan bel, dan konsolidasi distribusi resmi melalui Windows Setup Installer (.exe).",
+        "Rilis stabilisasi Windows 10 dan Windows 11 (64-bit) dengan perbaikan uninstall, perlindungan data pengguna saat upgrade, dukungan Display Scaling, serta konsolidasi distribusi khusus Setup Installer (.exe).",
       changes: [
         {
-          category: "Keandalan Installer, Upgrade & Uninstall (Perbaikan PT-08)",
+          category: "Installer, Upgrade & Uninstall (PT-08)",
           items: [
-            "Penyempurnaan mekanisme uninstall pada Inno Setup agar menutup proses KRONABEL.exe yang berjalan secara aman sebelum membersihkan direktori instalasi sehingga tidak ada berkas sisa yang terkunci.",
-            "Mempertahankan AppId instalasi resmi sehingga upgrade dari versi sebelumnya berjalan in-place tanpa membuat entri ganda di Windows Installed Apps.",
-            "Konsolidasi distribusi resmi khusus menggunakan Windows Setup Installer (KRONABEL_Setup_v1.2.5.exe); paket Portable ZIP ditiadakan mulai versi v1.2.5 sesuai keputusan rilis resmi.",
+            "Menutup proses KRONABEL.exe secara otomatis sebelum uninstall agar tidak ada berkas yang terkunci.",
+            "Mempertahankan AppId instalasi agar upgrade berjalan menimpa versi lama tanpa entri ganda di Windows.",
+            "Menjadikan KRONABEL_Setup_v1.2.5.exe sebagai paket rilis resmi tunggal (paket Portable ZIP ditiadakan mulai v1.2.5).",
           ],
         },
         {
-          category: "Integritas Data, Backup & Pengaturan Audio",
+          category: "Integritas Data & Pengaturan Audio",
           items: [
-            "Pengamanan penuh direktori data pengguna (%APPDATA%\\KRONABEL) mencakup database SQLite, profil jadwal, riwayat bel, suara kustom, dan background saat upgrade maupun uninstall.",
-            "Pemuatan volume audio tersimpan saat startup, penerapan kebijakan antrean/interupsi pemutaran (interrupt, queue, reject), dan opsi konfirmasi bel manual.",
-            "Mempertahankan seluruh dukungan speaker eksternal jack 3,5 mm, pemilihan output otomatis maupun manual, Segarkan Perangkat, dan Tes Suara.",
+            "Melindungi folder data pengguna (%APPDATA%\\KRONABEL) berisi database jadwal, profil, riwayat, suara kustom, dan background.",
+            "Memuat volume audio tersimpan saat startup, menerapkan kebijakan interupsi audio, dan opsi konfirmasi bel manual.",
+            "Mempertahankan dukungan speaker eksternal jack 3,5 mm, pemilihan output otomatis/manual, Segarkan Perangkat, dan Tes Suara.",
           ],
         },
         {
-          category: "Responsivitas Multi-DPI & Ketepatan Scheduler",
+          category: "Multi-DPI & Scheduler",
           items: [
-            "Penyesuaian DPI Awareness dan layout Qt responsif agar proporsi tampilan tetap rapi pada berbagai resolusi layar serta Display Scaling Windows (100%–175%).",
-            "Penyempurnaan jendela toleransi scheduler dan idempotensi jadwal harian agar perubahan jam bel di hari yang sama tetap berbunyi tepat satu kali.",
+            "Penyesuaian DPI Awareness agar tampilan tetap rapi pada Windows Display Scaling 100%–175%.",
+            "Penyempurnaan penjadwal agar perubahan jadwal di hari yang sama tetap berbunyi tepat satu kali.",
           ],
         },
         {
           category: "Paket Distribusi Resmi v1.2.5",
           items: [
-            "Paket Setup Installer Resmi: KRONABEL_Setup_v1.2.5.exe (45.67 MB / 47.884.739 bytes, SHA-256: 115776e7f45b9fb9dff54117bd5db622e07590cefdd4c15aa806ece8f4c58122).",
-            "Distribusi resmi tersedia secara eksklusif melalui installer Windows (.exe) bebas biaya lisensi di GitHub Releases.",
+            "Windows Setup Installer: KRONABEL_Setup_v1.2.5.exe (45.67 MB / 47.884.739 bytes, SHA-256: 115776e7f45b9fb9dff54117bd5db622e07590cefdd4c15aa806ece8f4c58122).",
+            "Tersedia melalui halaman unduhan resmi di GitHub Releases.",
           ],
         },
       ],
@@ -80,42 +80,35 @@ export default function ChangelogPage() {
       badge: "Stabil",
       badgeColor: "bg-slate-100 text-slate-800 border-slate-300",
       isLatest: false,
-      title: "Rebranding Identitas Resmi Kronabel & Penyelarasan Ekosistem Windows",
+      title: "Penyeragaman Identitas Resmi Kronabel",
       summary:
-        "Penyelarasan menyeluruh nama aplikasi menjadi Kronabel pada seluruh sistem operasi Windows (Windows Installed Apps, Add or Remove Programs, Start Menu, Desktop Shortcut, dan jendela aplikasi), pengaktifan kedua checkbox installer secara default, pembaruan nama berkas biner KRONABEL.exe, pemeliharaan kompatibilitas upgrade in-place tanpa entri ganda, serta migrasi data pengguna otomatis tanpa kehilangan jadwal maupun audio.",
+        "Penyeragaman nama aplikasi menjadi Kronabel pada Windows Installed Apps, Start Menu, Desktop Shortcut, dan berkas biner KRONABEL.exe dengan migrasi data pengguna otomatis.",
       changes: [
         {
-          category: "Rebranding Identitas Produk Kronabel",
+          category: "Identitas Produk Kronabel",
           items: [
-            "Penyelarasan nama aplikasi pada daftar Windows Installed Apps dan Add or Remove Programs menjadi 'Kronabel version 1.2.4' dengan keterangan 'Aplikasi Bel Otomatis Sekolah'.",
-            "Pembaruan shortcut Windows Start Menu dan Desktop Shortcut menjadi 'Kronabel'.",
-            "Konfigurasi Inno Setup Installer: kedua opsi 'Create a desktop shortcut' dan 'Jalankan KRONABEL saat komputer Windows dinyalakan' otomatis tercentang (checked by default).",
-            "Penyesuaian tata letak dashboard: tulisan logo merek KRONABEL diposisikan di tengah horizontal panel kiri sejajar vertikal dengan pusat jam digital.",
-            "Penyelarasan biner executable mandiri utama menjadi KRONABEL.exe dengan metadata Windows lengkap (ProductName: Kronabel, FileDescription: Kronabel — Aplikasi Bel Otomatis Sekolah).",
+            "Penamaan konsisten sebagai 'Kronabel' pada Windows Installed Apps, Start Menu, Desktop Shortcut, dan KRONABEL.exe.",
+            "Opsi shortcut Desktop dan jalankan otomatis saat Windows menyala dicentang secara default pada installer.",
           ],
         },
         {
-          category: "Kompatibilitas Upgrade & Preservasi Data (Zero Data Loss)",
+          category: "Kompatibilitas Upgrade & Data",
           items: [
-            "Mempertahankan AppId Inno Setup asli sehingga proses upgrade dari v1.2.3 atau versi lebih lama berjalan mulus menggantikan entri lama tanpa duplikasi instalasi.",
-            "Migrasi otomatis data persisten: database SQLite (jadwal, profil, riwayat, dan kata sandi), folder suara kustom, dan cadangan dari direktori lama secara transparan disalin ke direktori pengguna KRONABEL baru.",
-            "Penyelarasan registri autostart Windows (HKCU Run) ke entri KRONABEL dengan pembersihan otomatis registri startup lama.",
+            "Mempertahankan AppId Inno Setup asli agar upgrade dari versi sebelumnya tidak membuat entri ganda.",
+            "Migrasi otomatis database jadwal, audio kustom, dan cadangan ke direktori data pengguna KRONABEL.",
           ],
         },
         {
-          category: "Pemeliharaan Fitur Audio Eksternal & Stabilitas",
+          category: "Audio & Pengujian",
           items: [
-            "Mempertahankan 100% kapabilitas perutean audio jack 3,5 mm speaker eksternal teruji fisik dari v1.2.3.",
-            "Pilihan perangkat output audio otomatis dan manual, pemindai dinamis QMediaDevices, Segarkan Perangkat, dan Tes Suara tetap aktif optimal.",
-            "143 pengujian otomatis terverifikasi 100% PASS pada lingkungan Windows 10 & 11 64-bit.",
+            "Mempertahankan dukungan speaker eksternal jack 3,5 mm dan 143 pengujian otomatis pada Windows 10 & 11 64-bit.",
           ],
         },
         {
-          category: "Paket Distribusi Resmi v1.2.4",
+          category: "Paket Distribusi v1.2.4",
           items: [
-            "Paket Setup Installer: KRONABEL_Setup_v1.2.4.exe (45.64 MB, SHA-256: d0357d41e21ba1d8b862bce1e539962d051274ecde6b5535fd5e436021f163ab).",
-            "Paket Portable ZIP: KRONABEL_Portable_v1.2.4.zip (79.80 MB, SHA-256: 82a82b4c6dbd282d382319e973de5c9bd0461a6d8ab7c4aba1eaea7fba6b7761).",
-            "Distribusi resmi mandiri bebas biaya lisensi untuk sekolah-sekolah di seluruh Indonesia.",
+            "Setup Installer: KRONABEL_Setup_v1.2.4.exe (45.64 MB, SHA-256: d0357d41e21ba1d8b862bce1e539962d051274ecde6b5535fd5e436021f163ab).",
+            "Portable ZIP: KRONABEL_Portable_v1.2.4.zip (79.80 MB, SHA-256: 82a82b4c6dbd282d382319e973de5c9bd0461a6d8ab7c4aba1eaea7fba6b7761).",
           ],
         },
       ],
@@ -126,43 +119,29 @@ export default function ChangelogPage() {
       badge: "Stabil",
       badgeColor: "bg-slate-100 text-slate-800 border-slate-300",
       isLatest: false,
-      title: "Pembaruan Perutean Audio Output & Dukungan Speaker Eksternal",
+      title: "Perutean Audio Output & Dukungan Speaker Eksternal",
       summary:
-        "Pembaruan kritis pada subsistem audio yang mengatasi perutean perangkat output saat kabel speaker eksternal (jack 3,5 mm) dipasang, menambahkan deteksi dinamis QMediaDevices, serta menyediakan panel pengaturan perangkat audio dan tombol tes suara fisik.",
+        "Penambahan deteksi dinamis perangkat audio (QMediaDevices), dukungan perutean speaker eksternal jack 3,5 mm, pengaturan output audio, dan tombol Tes Suara.",
       changes: [
         {
-          category: "Perutean Audio Dinamis & Jack Detection",
+          category: "Perutean Audio Dinamis",
           items: [
-            "Perbaikan pengalihan output audio Windows: mengatasi masalah audio bel yang sebelumnya tidak teralihkan saat jack dipasang.",
-            "Deteksi perubahan perangkat audio saat aplikasi berjalan melalui integrasi sinyal audioOutputsChanged (QMediaDevices) tanpa perlu menutup aplikasi.",
-            "Dukungan pemilihan speaker eksternal melalui jack 3,5 mm dengan pengalihan otomatis maupun manual.",
-            "Sinkronisasi otomatis QAudioOutput sebelum setiap pemutaran bel, menjamin suara mengalir tepat ke speaker eksternal aktif.",
-            "Fallback cerdas ke output default Windows apabila perangkat audio manual yang dipilih terputus dari komputer.",
+            "Deteksi otomatis saat jack speaker eksternal 3,5 mm dipasang tanpa perlu merestart aplikasi.",
+            "Pemilihan output otomatis maupun manual, termasuk fallback ke output default Windows jika perangkat terputus.",
           ],
         },
         {
-          category: "Antarmuka Pengaturan Audio Baru",
+          category: "Pengaturan Audio Baru",
           items: [
-            "Pengaturan output audio otomatis (mengikuti default Windows) dan manual.",
-            "Dropdown pilihan perangkat output audio yang terdeteksi pada sistem Windows.",
-            "Tombol 'Segarkan Perangkat' untuk memindai ulang perangkat audio fisik secara instan.",
-            "Tombol 'Tes Suara' yang benar-benar memutar suara bel ke perangkat output yang sedang dipilih.",
+            "Dropdown pemilihan perangkat speaker, tombol 'Segarkan Perangkat', dan tombol 'Tes Suara' di panel Setting.",
+            "Teruji langsung menggunakan speaker eksternal jack 3,5 mm serta 143 pengujian otomatis.",
           ],
         },
         {
-          category: "Stabilitas & Pengujian Fisik (Terkonfirmasi Nyata)",
+          category: "Distribusi Rilis v1.2.3",
           items: [
-            "Pengujian fisik speaker eksternal berhasil: dikonfirmasi secara langsung menggunakan kabel jack audio 3,5 mm bahwa suara bel berbunyi jernih dan lantang ke pengeras suara luar.",
-            "Penyempurnaan stabilitas pemutaran audio: mempertahankan arsitektur Single Active Audio Controller v1.2.1 dan pencegahan bentrokan audio ganda.",
-            "143 pengujian otomatis terverifikasi 100% PASS pada lingkungan Windows 10 & 11 64-bit.",
-          ],
-        },
-        {
-          category: "Integritas & Distribusi Rilis",
-          items: [
-            "Paket Setup Installer v1.2.3 (45.63 MB, SHA-256: 5e66fa7ed82894a7a0bcb6f0ca5d0531d2bb9d5fddd337fdbc01cd1f4bf86603).",
-            "Paket Portable ZIP v1.2.3 (79.81 MB, SHA-256: bb6b0d925fc860f25e5407619d029a854a2e2671f726b7d0747f4c50dd76c0ba).",
-            "Distribusi resmi mandiri bebas biaya langganan untuk sekolah-sekolah di Indonesia.",
+            "Setup Installer v1.2.3 (45.63 MB, SHA-256: 5e66fa7ed82894a7a0bcb6f0ca5d0531d2bb9d5fddd337fdbc01cd1f4bf86603).",
+            "Portable ZIP v1.2.3 (79.81 MB, SHA-256: bb6b0d925fc860f25e5407619d029a854a2e2671f726b7d0747f4c50dd76c0ba).",
           ],
         },
       ],
@@ -173,32 +152,15 @@ export default function ChangelogPage() {
       badge: "Stabil",
       badgeColor: "bg-slate-100 text-slate-800 border-slate-300",
       isLatest: false,
-      title: "Penyempurnaan Operasional & Notifikasi Jadwal Terlewat",
+      title: "Pencatatan Jadwal Terlewat & Perapihan Tampilan",
       summary:
-        "Rilis pemeliharaan dan stabilitas yang memperkuat mekanisme notifikasi jadwal otomatis yang terlewat (missed), sinkronisasi status pemutaran audio, serta pembersihan tata letak visual antarmuka.",
+        "Memperkuat pencatatan jadwal otomatis yang terlewat (missed), sinkronisasi status pemutar audio, serta perapihan tata letak panel utama.",
       changes: [
         {
-          category: "Penyempurnaan Audio & Scheduler",
+          category: "Audio, Scheduler & Tampilan",
           items: [
-            "Pencatatan status 'missed' yang konsisten saat jadwal otomatis tiba bersamaan dengan bel manual yang sedang dibunyikan operator.",
-            "Sinkronisasi status pemutar audio terpusat (single active audio controller) guna memastikan tidak ada audio hantu yang tertinggal di memori.",
-            "Proteksi timer scheduler agar tetap aktif dan menghitung mundur tepat waktu setelah interupsi manual, pemencetan tombol Stop, maupun saat selesai pemutaran audio.",
-          ],
-        },
-        {
-          category: "Pembaruan Antarmuka & Visual",
-          items: [
-            "Penghapusan aset gambar latar transparan di sebelah kiri judul aplikasi yang menimpa jam digital pada resolusi tertentu.",
-            "Penataan ulang proporsi judul header utama agar selaras dengan kotak jam digital dan tabel jadwal.",
-            "Peningkatan kontras teks pada tombol bel manual (BEL A – BEL N dan TES 1 – TES 5).",
-          ],
-        },
-        {
-          category: "Integritas & Distribusi",
-          items: [
-            "Paket Setup Installer v1.2.2 (45.63 MB, SHA-256 terverifikasi).",
-            "Paket Portable ZIP v1.2.2 (79.80 MB, SHA-256 terverifikasi).",
-            "Verifikasi kompatibilitas penuh pada Windows 10 dan Windows 11 edisi 64-bit.",
+            "Pencatatan status 'missed' saat jadwal bertepatan dengan bel manual serta proteksi timer scheduler.",
+            "Penataan ulang header utama dan peningkatan kontras tombol bel manual (BEL A–BEL N, TES 1–TES 5).",
           ],
         },
       ],
@@ -209,24 +171,15 @@ export default function ChangelogPage() {
       badge: "Rilis Fitur",
       badgeColor: "bg-amber-100 text-amber-900 border-amber-300",
       isLatest: false,
-      title: "Sistem Interupsi dan Prioritas Audio Bel Terpusat",
+      title: "Sistem Interupsi Audio Terpusat",
       summary:
-        "Implementasi arsitektur Single Active Audio Controller yang memungkinkan tombol bel manual saling menginterupsi audio sebelumnya secara instan dan tanpa jeda.",
+        "Mengimplementasikan kontrol satu audio aktif sehingga bel manual dapat menghentikan audio sebelumnya secara langsung tanpa suara bertumpuk.",
       changes: [
         {
-          category: "Fitur Baru",
+          category: "Fitur & Stabilitas",
           items: [
-            "Sistem interupsi audio cerdas: memencet tombol bel manual lain seketika menghentikan audio yang sedang diputar dan langsung membunyikan audio yang baru dipilih.",
-            "Aturan prioritas: maksimal satu audio bel aktif pada satu waktu, menghilangkan gangguan suara bertumpuk (overlapping audio).",
-            "Integrasi tombol Stop darurat yang menghentikan audio tanpa mengganggu siklus penjadwal otomatis di latar belakang.",
-            "Scheduler OFF tetap mengizinkan operator menekan tombol bel manual secara bebas.",
-          ],
-        },
-        {
-          category: "Stabilitas",
-          items: [
-            "Pencegahan kondisi race condition saat dua tombol ditekan secara cepat berturut-turut.",
-            "Penguncian status UI yang responsif saat media player sedang menginisialisasi berkas audio.",
+            "Tombol bel manual menghentikan audio yang sedang berjalan dan langsung memutar nada baru.",
+            "Tombol Stop menghentikan audio tanpa mematikan scheduler otomatis, dan tombol manual tetap aktif saat scheduler OFF.",
           ],
         },
       ],
@@ -237,23 +190,15 @@ export default function ChangelogPage() {
       badge: "Fondasi Modern",
       badgeColor: "bg-slate-100 text-slate-800 border-slate-300",
       isLatest: false,
-      title: "Penyelarasan Modern Windows 10 / Windows 11 (64-bit)",
+      title: "Pembaruan Arsitektur Windows 10 / 11 (64-bit)",
       summary:
-        "Penyegaran arsitektur inti aplikasi untuk berfokus penuh pada Windows 10 dan Windows 11 64-bit menggunakan Python 3.11 dan PySide6 modern.",
+        "Pembaruan inti aplikasi agar berjalan optimal di Windows 10 dan Windows 11 64-bit menggunakan Python 3.11 dan PySide6.",
       changes: [
         {
-          category: "Pembaruan Arsitektur",
+          category: "Arsitektur & Build",
           items: [
-            "Peralihan menyeluruh ke stack modern Python 3.11.9 dan PySide6 (Qt 6.12 native).",
-            "Pembersihan modul compatibility legacy yang berpotensi menimbulkan inkonsistensi loader DLL.",
-            "Peningkatan efisiensi memori RAM standby menjadi ~60 MB.",
-          ],
-        },
-        {
-          category: "Sistem Distribusi",
-          items: [
-            "Pembangunan skrip otomatisasi build_release.py untuk menghasilkan Setup Inno Installer dan Portable ZIP secara serentak.",
-            "Pencatatan checksum hash SHA-256 otomatis pada setiap proses rilis untuk menjamin transparansi integritas berkas.",
+            "Menggunakan Python 3.11.9 dan PySide6 (Qt 6.12 native) dengan pemakaian RAM standby ~60 MB.",
+            "Penambahan verifikasi checksum SHA-256 otomatis untuk setiap berkas rilis.",
           ],
         },
       ],
@@ -269,7 +214,7 @@ export default function ChangelogPage() {
             Riwayat Versi {SITE_CONFIG.brandName}
           </h1>
           <p className="mt-4 text-base sm:text-lg text-slate-600 leading-relaxed">
-            Transparansi setiap pembaruan kode, fitur baru, dan perbaikan kestabilan aplikasi Bel Sekolah Otomatis.
+            Catatan pembaruan fitur, perbaikan, dan integritas setiap rilis KRONABEL.
           </p>
         </div>
 
@@ -329,7 +274,7 @@ export default function ChangelogPage() {
                       {group.items.map((item, iIdx) => (
                         <li key={iIdx} className="flex items-start gap-2.5 text-sm text-slate-700 leading-relaxed">
                           <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
-                          <span>{item}</span>
+                          <span className="min-w-0 [overflow-wrap:anywhere]">{item}</span>
                         </li>
                       ))}
                     </ul>
@@ -343,7 +288,7 @@ export default function ChangelogPage() {
         {/* Footer Note */}
         <div className="mt-12 text-center text-xs text-slate-500 max-w-xl mx-auto">
           <p>
-            Seluruh berkas biner dan hash SHA-256 diverifikasi menggunakan skrip build release otomatis internal. Memastikan keamanan integritas 100% bebas dari berkas asing.
+            Setiap rilis dilengkapi nilai hash SHA-256 untuk verifikasi keaslian berkas sebelum dijalankan.
           </p>
         </div>
       </div>

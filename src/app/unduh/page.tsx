@@ -43,7 +43,7 @@ export default function DownloadPage() {
             Unduh {SITE_CONFIG.appName} <span className="text-emerald-800">v{release.latestVersion}</span>
           </h1>
           <p className="mt-4 text-base sm:text-lg text-slate-600 leading-relaxed">
-            Gratis tanpa batasan durasi, tanpa iklan terselubung, dan berjalan langsung secara lokal (offline) di komputer Windows sekolah Anda.
+            Gratis, bebas iklan, dan berjalan 100% offline di komputer Windows sekolah.
           </p>
           <div className="mt-4 flex flex-wrap items-center justify-center gap-x-3 gap-y-1.5 text-xs sm:text-sm text-slate-500 font-medium">
             <span>Rilis: {release.releaseDate}</span>
@@ -63,7 +63,7 @@ export default function DownloadPage() {
                 Distribusi Resmi via GitHub Releases
               </p>
               <p className="text-xs text-slate-600 mt-0.5">
-                KRONABEL v{release.latestVersion} ({SITE_CONFIG.targetOS}) dengan verifikasi hash SHA-256 mandiri.
+                KRONABEL v{release.latestVersion} ({SITE_CONFIG.targetOS}) dengan checksum SHA-256.
               </p>
             </div>
           </div>
@@ -82,7 +82,7 @@ export default function DownloadPage() {
         <div className="max-w-3xl mx-auto mb-14 sm:mb-16 space-y-6">
           <div className="relative bg-white rounded-3xl p-5 pt-7 sm:p-9 shadow-xl border-2 border-emerald-800/80 flex flex-col justify-between">
             <div className="absolute -top-3.5 left-4 sm:left-8 max-w-[calc(100%-2rem)] truncate bg-emerald-800 text-amber-300 px-3.5 sm:px-4 py-1 rounded-full text-[11px] sm:text-xs font-bold tracking-wide shadow-md">
-              Paket Resmi Sekolah • Setup Installer
+              Paket Resmi • Setup Installer
             </div>
 
             <div>
@@ -93,7 +93,7 @@ export default function DownloadPage() {
                     <h2 className="text-xl sm:text-2xl font-bold text-slate-900">Windows Setup Installer</h2>
                   </div>
                   <p className="text-xs sm:text-sm text-slate-500 mt-1 break-words">
-                    Paket instalasi resmi tunggal berformat{" "}
+                    Berkas installer resmi:{" "}
                     <code className="inline-block max-w-full font-mono text-[11px] sm:text-xs bg-slate-100 px-1.5 py-0.5 rounded break-words align-middle">
                       {release.installer.filename}
                     </code>
@@ -105,21 +105,21 @@ export default function DownloadPage() {
               </div>
 
               <p className="text-slate-600 text-sm leading-relaxed mb-6">
-                Paket instalasi resmi untuk komputer piket atau kantor sekolah. Dilengkapi wizard instalasi Inno Setup, pintasan Desktop &amp; Start Menu, dukungan upgrade aman tanpa kehilangan jadwal maupun audio, serta proses uninstall yang bersih.
+                Installer Windows untuk komputer piket atau kantor sekolah. Mendukung upgrade aman tanpa menghapus jadwal dan audio.
               </p>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-6 text-sm text-slate-700">
                 <div className="flex items-center gap-2.5">
                   <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                  <span>Ikon desktop dan menu Start otomatis</span>
+                  <span>Pintasan Desktop dan Start Menu otomatis</span>
                 </div>
                 <div className="flex items-center gap-2.5">
                   <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                  <span>Opsi Autostart saat Windows menyala</span>
+                  <span>Opsi berjalan otomatis saat Windows menyala</span>
                 </div>
                 <div className="flex items-center gap-2.5">
                   <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                  <span>Data jadwal, audio &amp; riwayat tetap aman saat upgrade</span>
+                  <span>Data jadwal dan audio aman saat upgrade</span>
                 </div>
                 <div className="flex items-center gap-2.5">
                   <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
@@ -173,7 +173,7 @@ export default function DownloadPage() {
             <div className="flex items-start gap-2.5">
               <ShieldCheck className="w-4 h-4 text-emerald-700 shrink-0 mt-0.5" />
               <p>
-                Mulai versi <strong>v1.2.5</strong>, distribusi resmi KRONABEL hanya tersedia dalam format <strong>Windows Setup Installer (.exe)</strong> untuk menjamin konsistensi upgrade, autostart, dan keamanan data sekolah.
+                Mulai versi <strong>v1.2.5</strong>, distribusi resmi hanya tersedia dalam format <strong>Windows Setup Installer (.exe)</strong> untuk keamanan upgrade dan data sekolah.
               </p>
             </div>
             {release.githubReleaseUrl && (
@@ -193,9 +193,9 @@ export default function DownloadPage() {
         {/* Persyaratan Sistem Lengkap */}
         <div className="bg-white rounded-3xl p-5 sm:p-8 lg:p-10 shadow-sm border border-slate-200 mb-12 sm:mb-16">
           <div className="max-w-2xl mb-8">
-            <h3 className="text-xl sm:text-2xl font-bold text-slate-900">Spesifikasi Komputer yang Dibutuhkan</h3>
+            <h3 className="text-xl sm:text-2xl font-bold text-slate-900">Spesifikasi Komputer Minimum</h3>
             <p className="text-sm text-slate-500 mt-1">
-              Dirancang sangat ringan agar dapat berjalan lancar di komputer sekolah dengan spesifikasi standar sekalipun.
+              Ringan untuk dijalankan pada komputer sekolah standar.
             </p>
           </div>
 
@@ -203,25 +203,25 @@ export default function DownloadPage() {
             <div className="p-5 rounded-2xl bg-slate-50 border border-slate-200">
               <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider block mb-1">Sistem Operasi</span>
               <p className="text-base font-bold text-slate-900">Windows 10 / 11</p>
-              <p className="text-xs text-slate-600 mt-1">Edisi 64-bit (x64 Architecture). Pembaruan resmi Microsoft.</p>
+              <p className="text-xs text-slate-600 mt-1">Edisi 64-bit (x64).</p>
             </div>
 
             <div className="p-5 rounded-2xl bg-slate-50 border border-slate-200">
               <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider block mb-1">Memori RAM</span>
               <p className="text-base font-bold text-slate-900">2 GB (Min) / 4 GB+</p>
-              <p className="text-xs text-slate-600 mt-1">Penggunaan RAM aplikasi hanya berkisar ~60 MB saat standby.</p>
+              <p className="text-xs text-slate-600 mt-1">Pemakaian saat standby sekitar 60 MB.</p>
             </div>
 
             <div className="p-5 rounded-2xl bg-slate-50 border border-slate-200">
-              <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider block mb-1">Penyimpanan Hard Disk</span>
+              <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider block mb-1">Penyimpanan</span>
               <p className="text-base font-bold text-slate-900">150 MB Ruang Bebas</p>
-              <p className="text-xs text-slate-600 mt-1">Termasuk seluruh pustaka audio default bel dan database SQLite.</p>
+              <p className="text-xs text-slate-600 mt-1">Untuk aplikasi, audio bawaan, dan database.</p>
             </div>
 
             <div className="p-5 rounded-2xl bg-slate-50 border border-slate-200">
               <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider block mb-1">Keluaran Suara</span>
               <p className="text-base font-bold text-slate-900">Internal & Eksternal 3,5 mm</p>
-              <p className="text-xs text-slate-600 mt-1">Dukungan speaker eksternal via jack 3,5 mm terkonfirmasi uji fisik. Terhubung ke amplifier sekolah.</p>
+              <p className="text-xs text-slate-600 mt-1">Mendukung speaker komputer atau amplifier sekolah.</p>
             </div>
           </div>
         </div>
@@ -229,9 +229,9 @@ export default function DownloadPage() {
         {/* Butuh bantuan lebih lanjut? */}
         <div className="bg-emerald-950 rounded-3xl p-6 sm:p-10 text-white flex flex-col md:flex-row items-center justify-between gap-6">
           <div className="max-w-2xl text-center md:text-left">
-            <h3 className="text-xl sm:text-2xl font-bold tracking-tight">Butuh panduan langkah demi langkah?</h3>
+            <h3 className="text-xl sm:text-2xl font-bold tracking-tight">Butuh Panduan Penggunaan?</h3>
             <p className="text-emerald-200/90 text-sm mt-2 leading-relaxed">
-              Pelajari cara mengatur jam pelajaran, menambahkan jadwal kustom, memasukkan audio bel baru, serta mengelola backup database di halaman panduan lengkap kami.
+              Pelajari cara mengatur jadwal bel, menambahkan audio, dan mencadangkan database.
             </p>
           </div>
           <Link
