@@ -437,6 +437,12 @@ test("Phase 14C.2 Contracts - Legacy login 410, /api/auth/me, /api/admin/users, 
     );
   }
   assert.equal(wranglerConfig.env.production.r2_buckets, undefined);
-  assert.equal(wranglerConfig.env.production.vars.ACCESS_TEAM_DOMAIN, undefined);
-  assert.equal(wranglerConfig.env.production.vars.ACCESS_POLICY_AUD, undefined);
+  assert.equal(
+    wranglerConfig.env.production.vars.ACCESS_TEAM_DOMAIN,
+    "https://damp-butterfly-b44a.cloudflareaccess.com"
+  );
+  assert.notEqual(
+    wranglerConfig.env.production.vars.ACCESS_POLICY_AUD,
+    wranglerConfig.env.preview.vars.ACCESS_POLICY_AUD
+  );
 });

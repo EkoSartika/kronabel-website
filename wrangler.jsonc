@@ -116,8 +116,16 @@
       ],
       "vars": {
         "NEXTJS_ENV": "production",
-        "TRUSTED_PROXY_PLATFORM": "cloudflare"
-      }
+        "TRUSTED_PROXY_PLATFORM": "cloudflare",
+        "ACCESS_TEAM_DOMAIN": "https://damp-butterfly-b44a.cloudflareaccess.com",
+        "ACCESS_POLICY_AUD": "cb8fc678fd2c7d14c3e4723fd1fad23c778bc1676abb873ce5ae297ce8f626b8"
+      },
+      "routes": [
+        {
+          "pattern": "kronabel.my.id",
+          "custom_domain": true
+        }
+      ]
     }
   }
 }

@@ -586,13 +586,17 @@ test("Phase 14C.1 - D1 admin_users integration rejects unknown/inactive users (4
   assert.equal(hasAdminPermission("editor", "media:upload"), true);
 });
 
-test("Phase 14C.1 Contract - wrangler.jsonc env.preview uses new AUD tag and leaves env.production untouched", () => {
+test("Phase 14C.1 Contract - wrangler.jsonc env.preview uses new AUD tag and remains isolated from env.production", () => {
   const wranglerConfig = JSON.parse(
     fs.readFileSync(path.join(projectRoot, "wrangler.jsonc"), "utf8")
   );
   assert.equal(wranglerConfig.env.preview.vars.ACCESS_TEAM_DOMAIN, TEST_TEAM_DOMAIN);
   assert.equal(wranglerConfig.env.preview.vars.ACCESS_POLICY_AUD, NEW_PREVIEW_AUD);
   assert.ok(!JSON.stringify(wranglerConfig).includes(OLD_DISCARDED_AUD), "Old AUD tag must never appear in wrangler.jsonc");
-  assert.equal(wranglerConfig.env.production.vars.ACCESS_TEAM_DOMAIN, undefined);
-  assert.equal(wranglerConfig.env.production.vars.ACCESS_POLICY_AUD, undefined);
+  assert.equal(wranglerConfig.env.production.vars.ACCESS_TEAM_DOMAIN, TEST_TEAM_DOMAIN);
+  assert.ok(
+    typeof wranglerConfig.env.production.vars.ACCESS_POLICY_AUD === "string" &&
+      /^[a-zA-Z0-9_-]{16,128}$/.test(wranglerConfig.env.production.vars.ACCESS_POLICY_AUD)
+  );
+  assert.notEqual(wranglerConfig.env.production.vars.ACCESS_POLICY_AUD, NEW_PREVIEW_AUD);
 });

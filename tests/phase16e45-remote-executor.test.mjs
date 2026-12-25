@@ -44,6 +44,24 @@ function sha256Hex(bufOrText) {
   return crypto.createHash("sha256").update(bufOrText).digest("hex");
 }
 
+const UNROUTED_TEST_WRANGLER_DIR = fs.mkdtempSync(
+  path.join(os.tmpdir(), "kronabel-unrouted-wrangler-")
+);
+const UNROUTED_TEST_WRANGLER_PATH = path.join(
+  UNROUTED_TEST_WRANGLER_DIR,
+  "wrangler.unrouted.jsonc"
+);
+{
+  const baseCfg = JSON.parse(fs.readFileSync(path.join(projectRoot, "wrangler.jsonc"), "utf8"));
+  baseCfg.env.production.workers_dev = false;
+  delete baseCfg.env.production.routes;
+  delete baseCfg.env.production.route;
+  fs.writeFileSync(UNROUTED_TEST_WRANGLER_PATH, JSON.stringify(baseCfg, null, 2), "utf8");
+}
+test.after(() => {
+  fs.rmSync(UNROUTED_TEST_WRANGLER_DIR, { recursive: true, force: true });
+});
+
 function createTestWriteFreeze(targetDb, mechanism = "sqlite-exclusive-lock") {
   const now = Date.now();
   const verifiedIso = new Date(now - 5_000).toISOString();
@@ -416,7 +434,7 @@ test("Phase 16E.4.6 - Empty DB: preflight, dry-run, execute, post-import verific
       snapshotOut: "",
       ledgerOut: "",
       reportOut: "",
-      wranglerConfig: path.join(projectRoot, "wrangler.jsonc"),
+      wranglerConfig: UNROUTED_TEST_WRANGLER_PATH,
       allowDetachedManifest: false,
     };
 
@@ -499,7 +517,7 @@ test("Phase 16E.4.6 R-02 - Snapshot rejects existing path, corrupt JSON, and inc
             snapshotOut: existingSnap,
             ledgerOut: "",
             reportOut: "",
-            wranglerConfig: path.join(projectRoot, "wrangler.jsonc"),
+            wranglerConfig: UNROUTED_TEST_WRANGLER_PATH,
             allowDetachedManifest: false,
           },
           { driverOverride: driver1 }
@@ -552,7 +570,7 @@ test("Phase 16E.4.6 R-02 - Snapshot rejects existing path, corrupt JSON, and inc
             snapshotOut: path.join(tmpDir, "bad_snap.json"),
             ledgerOut: "",
             reportOut: "",
-            wranglerConfig: path.join(projectRoot, "wrangler.jsonc"),
+            wranglerConfig: UNROUTED_TEST_WRANGLER_PATH,
             allowDetachedManifest: false,
           },
           { driverOverride: corruptSnapshotDriver }
@@ -851,7 +869,7 @@ test("Phase 16E.4.6 R-01/R-04A/R-04B - Conflicts (email, username, release, doma
           snapshotOut: "",
           ledgerOut: "",
           reportOut: "",
-          wranglerConfig: path.join(projectRoot, "wrangler.jsonc"),
+          wranglerConfig: UNROUTED_TEST_WRANGLER_PATH,
           allowDetachedManifest: false,
         },
         { driverOverride: driver }
@@ -904,7 +922,7 @@ test("Phase 16E.4.6 R-01/R-04A/R-04B - Conflicts (email, username, release, doma
           snapshotOut: "",
           ledgerOut: "",
           reportOut: "",
-          wranglerConfig: path.join(projectRoot, "wrangler.jsonc"),
+          wranglerConfig: UNROUTED_TEST_WRANGLER_PATH,
           allowDetachedManifest: false,
         },
         { driverOverride: driver }
@@ -1051,7 +1069,7 @@ test("Phase 16E.4.6 Review A - site_content differing only in page, section, tit
           snapshotOut: "",
           ledgerOut: "",
           reportOut: "",
-          wranglerConfig: path.join(projectRoot, "wrangler.jsonc"),
+          wranglerConfig: UNROUTED_TEST_WRANGLER_PATH,
           allowDetachedManifest: false,
         },
         { driverOverride: driver }
@@ -2383,7 +2401,7 @@ test("Phase 16E.4.7 Part A - Post-INSERT verification failure preserves ledger &
             snapshotOut: path.join(tmpDir, "restricted1", "snap.json"),
             ledgerOut: ledgerPath,
             reportOut: "",
-            wranglerConfig: path.join(projectRoot, "wrangler.jsonc"),
+            wranglerConfig: UNROUTED_TEST_WRANGLER_PATH,
             allowDetachedManifest: false,
           },
           { driverOverride: failAfterInsertDriver }
@@ -2435,7 +2453,7 @@ test("Phase 16E.4.7 Part A - Post-INSERT verification failure preserves ledger &
             snapshotOut: path.join(tmpDir, "restricted2", "snap.json"),
             ledgerOut: ledgerPath,
             reportOut: impossibleReportOut,
-            wranglerConfig: path.join(projectRoot, "wrangler.jsonc"),
+            wranglerConfig: UNROUTED_TEST_WRANGLER_PATH,
             allowDetachedManifest: false,
           },
           { driverOverride: driver }
@@ -2479,7 +2497,7 @@ test("Phase 16E.4.7 Part A - Post-INSERT verification failure preserves ledger &
               snapshotOut: path.join(tmpDir, "snap3.json"),
               ledgerOut: existingLedger,
               reportOut: "",
-              wranglerConfig: path.join(projectRoot, "wrangler.jsonc"),
+              wranglerConfig: UNROUTED_TEST_WRANGLER_PATH,
               allowDetachedManifest: false,
             },
             { driverOverride: driver }
@@ -2552,6 +2570,8 @@ test("Phase 16E.4.7 Part B - Audit report and CLI stdout redact beforeRows, hash
         restrictedDir,
         "--report-out",
         reportOut,
+        "--wrangler-config",
+        UNROUTED_TEST_WRANGLER_PATH,
       ],
       { cwd: projectRoot, encoding: "utf8" }
     );
@@ -2650,7 +2670,7 @@ test("Phase 16E.4.7 Part C - Unverified write-freeze & inconsistent snapshot/con
             snapshotOut: path.join(tmpDir, `snap-${tc.name}.json`),
             ledgerOut: path.join(tmpDir, `ledger-${tc.name}.json`),
             reportOut: "",
-            wranglerConfig: path.join(projectRoot, "wrangler.jsonc"),
+            wranglerConfig: UNROUTED_TEST_WRANGLER_PATH,
             allowDetachedManifest: false,
           },
           { driverOverride: guardedDriver }
@@ -2682,7 +2702,7 @@ test("Phase 16E.4.7 Part C - Unverified write-freeze & inconsistent snapshot/con
             snapshotOut: path.join(tmpDir, "snap-reject.json"),
             ledgerOut: path.join(tmpDir, "ledger-reject.json"),
             reportOut: "",
-            wranglerConfig: path.join(projectRoot, "wrangler.jsonc"),
+            wranglerConfig: UNROUTED_TEST_WRANGLER_PATH,
             allowDetachedManifest: false,
           },
           {
@@ -2743,7 +2763,7 @@ test("Phase 16E.4.7 Part C - Unverified write-freeze & inconsistent snapshot/con
             snapshotOut: path.join(tmpDir, "snap-race.json"),
             ledgerOut: path.join(tmpDir, "ledger-race.json"),
             reportOut: "",
-            wranglerConfig: path.join(projectRoot, "wrangler.jsonc"),
+            wranglerConfig: UNROUTED_TEST_WRANGLER_PATH,
             allowDetachedManifest: false,
           },
           { driverOverride: racingDriver }
@@ -2790,7 +2810,7 @@ test("Phase 16E.4.7 Part C - Unverified write-freeze & inconsistent snapshot/con
           snapshotOut: path.join(tmpDir, "snap-post-race.json"),
           ledgerOut: path.join(tmpDir, "ledger-post-race.json"),
           reportOut: "",
-          wranglerConfig: path.join(projectRoot, "wrangler.jsonc"),
+          wranglerConfig: UNROUTED_TEST_WRANGLER_PATH,
           allowDetachedManifest: false,
         },
         { driverOverride: postRaceDriver }
@@ -2945,7 +2965,7 @@ test("Phase 16E.4.8 Independent Review - Write-freeze anti-replay & mid-run expi
           snapshotOut: "",
           ledgerOut: "",
           reportOut: "",
-          wranglerConfig: path.join(projectRoot, "wrangler.jsonc"),
+          wranglerConfig: UNROUTED_TEST_WRANGLER_PATH,
           allowDetachedManifest: false,
         },
         { driverOverride: driver1 }
@@ -2971,7 +2991,7 @@ test("Phase 16E.4.8 Independent Review - Write-freeze anti-replay & mid-run expi
             snapshotOut: "",
             ledgerOut: "",
             reportOut: "",
-            wranglerConfig: path.join(projectRoot, "wrangler.jsonc"),
+            wranglerConfig: UNROUTED_TEST_WRANGLER_PATH,
             allowDetachedManifest: false,
           },
           { driverOverride: driver2 }
@@ -2998,7 +3018,7 @@ test("Phase 16E.4.8 Independent Review - Write-freeze anti-replay & mid-run expi
             snapshotOut: "",
             ledgerOut: "",
             reportOut: "",
-            wranglerConfig: path.join(projectRoot, "wrangler.jsonc"),
+            wranglerConfig: UNROUTED_TEST_WRANGLER_PATH,
             allowDetachedManifest: false,
           },
           { driverOverride: driver2 }
@@ -3032,7 +3052,7 @@ test("Phase 16E.4.8 Independent Review - Write-freeze anti-replay & mid-run expi
             snapshotOut: "",
             ledgerOut: "",
             reportOut: "",
-            wranglerConfig: path.join(projectRoot, "wrangler.jsonc"),
+            wranglerConfig: UNROUTED_TEST_WRANGLER_PATH,
             allowDetachedManifest: false,
           },
           {
@@ -3078,7 +3098,7 @@ test("Phase 16E.4.8 Independent Review - Write-freeze anti-replay & mid-run expi
             snapshotOut: "",
             ledgerOut: "",
             reportOut: "",
-            wranglerConfig: path.join(projectRoot, "wrangler.jsonc"),
+            wranglerConfig: UNROUTED_TEST_WRANGLER_PATH,
             allowDetachedManifest: false,
           },
           {
@@ -3195,7 +3215,7 @@ await mod.runProductionMigrationExecutor(
     snapshotOut: ${JSON.stringify(path.join(restrictedDir, "pre_crash_snap.json"))},
     ledgerOut: ${JSON.stringify(ledgerPath)},
     reportOut: "",
-    wranglerConfig: ${JSON.stringify(path.join(projectRoot, "wrangler.jsonc"))},
+    wranglerConfig: ${JSON.stringify(UNROUTED_TEST_WRANGLER_PATH)},
     allowDetachedManifest: false,
   },
   {
@@ -3278,7 +3298,7 @@ await mod.runProductionMigrationExecutor(
               snapshotOut: "",
               ledgerOut: "",
               reportOut: "",
-              wranglerConfig: path.join(projectRoot, "wrangler.jsonc"),
+              wranglerConfig: UNROUTED_TEST_WRANGLER_PATH,
               allowDetachedManifest: false,
             },
             { driverOverride: driver }
@@ -3320,7 +3340,7 @@ await mod.runProductionMigrationExecutor(
             snapshotOut: "",
             ledgerOut: "",
             reportOut: "",
-            wranglerConfig: path.join(projectRoot, "wrangler.jsonc"),
+            wranglerConfig: UNROUTED_TEST_WRANGLER_PATH,
             allowDetachedManifest: false,
           },
           { driverOverride: failSqlDriver }
@@ -3455,7 +3475,7 @@ test("Phase 16E.4.9.1 F-01 & F-02 - Multi-domain write-freeze enforcement & 4-st
             snapshotOut: "",
             ledgerOut: "",
             reportOut: "",
-            wranglerConfig: path.join(projectRoot, "wrangler.jsonc"),
+            wranglerConfig: UNROUTED_TEST_WRANGLER_PATH,
             allowDetachedManifest: false,
           },
           {
@@ -3601,7 +3621,7 @@ VALUES ('00000000-0000-4000-8000-000000000025', 'SnapUser', 'snap@sch.id', 'sara
 
 test("Phase 16E.4.9.2 R-01 & R-02 - Unrouted Production Worker write-freeze truth & all 5 synthetic D1 recovery scenarios", async () => {
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "kronabel-16e492-"));
-  const realWranglerPath = path.join(projectRoot, "wrangler.jsonc");
+  const realWranglerPath = UNROUTED_TEST_WRANGLER_PATH;
   try {
     // ===== PART R-01: Unrouted vs Routed Target Worker Availability Validation =====
     {
@@ -4087,6 +4107,8 @@ test("CHK-01D MED-01 & MED-02 - Conflict PII redaction at output boundary, feedb
       //     if routes are added prematurely or workers_dev=true, migration freeze rejects!
       const preMigrationWranglerPath = path.join(tmpDir, "wrangler.pre-migration.jsonc");
       const preMigCfg = JSON.parse(fs.readFileSync(realWranglerPath, "utf8"));
+      delete preMigCfg.env.production.routes;
+      delete preMigCfg.env.production.route;
       preMigCfg.env.production.d1_databases = [
         {
           binding: "DB",
@@ -4230,7 +4252,7 @@ test("BLCK-D1-01 Remediation - local-sqlite enforces PRAGMA integrity_check whil
           snapshotOut: "",
           ledgerOut: "",
           reportOut: "",
-          wranglerConfig: path.join(projectRoot, "wrangler.jsonc"),
+          wranglerConfig: UNROUTED_TEST_WRANGLER_PATH,
           allowDetachedManifest: false,
         },
         { driverOverride: instrumentedLocal }
@@ -4275,7 +4297,7 @@ test("BLCK-D1-01 Remediation - local-sqlite enforces PRAGMA integrity_check whil
           snapshotOut: "",
           ledgerOut: "",
           reportOut: "",
-          wranglerConfig: path.join(projectRoot, "wrangler.jsonc"),
+          wranglerConfig: UNROUTED_TEST_WRANGLER_PATH,
           allowDetachedManifest: false,
         },
         { driverOverride: corruptDriver }
@@ -4354,7 +4376,7 @@ test("BLCK-D1-01 Remediation - local-sqlite enforces PRAGMA integrity_check whil
           snapshotOut: "",
           ledgerOut: "",
           reportOut: "",
-          wranglerConfig: path.join(projectRoot, "wrangler.jsonc"),
+          wranglerConfig: UNROUTED_TEST_WRANGLER_PATH,
           allowDetachedManifest: false,
         },
         { driverOverride: remoteSim.driver }
@@ -4399,7 +4421,7 @@ test("BLCK-D1-01 Remediation - local-sqlite enforces PRAGMA integrity_check whil
           snapshotOut: "",
           ledgerOut: "",
           reportOut: "",
-          wranglerConfig: path.join(projectRoot, "wrangler.jsonc"),
+          wranglerConfig: UNROUTED_TEST_WRANGLER_PATH,
           allowDetachedManifest: false,
         },
         { driverOverride: fkFailSim.driver }
@@ -4431,7 +4453,7 @@ test("BLCK-D1-01 Remediation - local-sqlite enforces PRAGMA integrity_check whil
           snapshotOut: "",
           ledgerOut: "",
           reportOut: "",
-          wranglerConfig: path.join(projectRoot, "wrangler.jsonc"),
+          wranglerConfig: UNROUTED_TEST_WRANGLER_PATH,
           allowDetachedManifest: false,
         },
         { driverOverride: drvErrSim.driver }
