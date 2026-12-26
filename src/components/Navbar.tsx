@@ -7,7 +7,21 @@ import { BrandLogo } from "@/components/BrandLogo";
 import { SITE_CONFIG } from "@/config/site";
 import { Download, Heart, Menu, X, ShieldCheck } from "lucide-react";
 
-export const Navbar: React.FC = () => {
+interface NavbarProps {
+  brandName?: string;
+  brandSubtitle?: string;
+  logoUrl?: string;
+  latestVersion?: string;
+  supportEnabled?: boolean;
+}
+
+export const Navbar: React.FC<NavbarProps> = ({
+  brandName = SITE_CONFIG.brandName,
+  brandSubtitle = SITE_CONFIG.brandSubtitle,
+  logoUrl = "/logo-kronabel.png",
+  latestVersion = SITE_CONFIG.release.latestVersion,
+  supportEnabled = true,
+}) => {
   const [isOpen, setIsOpen] = useState(false);
   const pathname = usePathname();
 
@@ -24,7 +38,12 @@ export const Navbar: React.FC = () => {
     <header className="sticky top-0 z-50 border-b border-forest-900/10 bg-ivory-50/90 backdrop-blur-md">
       <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-3 py-3 sm:px-6 lg:px-8">
         {/* Brand Logo */}
-        <BrandLogo className="min-w-0" />
+        <BrandLogo
+          className="min-w-0"
+          brandName={brandName}
+          brandSubtitle={brandSubtitle}
+          logoSrc={logoUrl}
+        />
 
         {/* Desktop Navigation Links */}
         <nav className="hidden items-center gap-1 lg:flex">
@@ -45,20 +64,22 @@ export const Navbar: React.FC = () => {
 
         {/* Right CTA Actions */}
         <div className="hidden items-center gap-3 lg:flex">
-          <Link
-            href="/dukungan"
-            className="inline-flex whitespace-nowrap items-center gap-1.5 rounded-lg border border-gold-600/40 bg-gold-100/70 px-3.5 py-2 text-xs font-bold text-gold-900 transition-all hover:bg-gold-200 hover:shadow-sm"
-          >
-            <Heart className="h-3.5 w-3.5 fill-gold-600 text-gold-600" />
-            <span>Dukung Pengembang</span>
-          </Link>
+          {supportEnabled && (
+            <Link
+              href="/dukungan"
+              className="inline-flex whitespace-nowrap items-center gap-1.5 rounded-lg border border-gold-600/40 bg-gold-100/70 px-3.5 py-2 text-xs font-bold text-gold-900 transition-all hover:bg-gold-200 hover:shadow-sm"
+            >
+              <Heart className="h-3.5 w-3.5 fill-gold-600 text-gold-600" />
+              <span>Dukung Pengembang</span>
+            </Link>
+          )}
 
           <Link
             href="/unduh"
             className="inline-flex whitespace-nowrap items-center gap-2 rounded-lg bg-forest-900 px-4 py-2 text-xs font-bold text-white shadow-sm transition-all hover:bg-forest-800 hover:shadow-md"
           >
             <Download className="h-3.5 w-3.5" />
-            <span>Unduh v{SITE_CONFIG.release.latestVersion}</span>
+            <span>Unduh v{latestVersion}</span>
           </Link>
         </div>
 
@@ -100,14 +121,16 @@ export const Navbar: React.FC = () => {
             ))}
 
             <div className="mt-3 flex flex-col gap-2 border-t border-slate-200 pt-3">
-              <Link
-                href="/dukungan"
-                onClick={() => setIsOpen(false)}
-                className="flex min-h-[44px] items-center justify-center gap-2 rounded-lg border border-gold-600/40 bg-gold-100 py-2.5 text-sm font-bold text-gold-900"
-              >
-                <Heart className="h-4 w-4 fill-gold-600 text-gold-600" />
-                <span>Dukung via Saweria</span>
-              </Link>
+              {supportEnabled && (
+                <Link
+                  href="/dukungan"
+                  onClick={() => setIsOpen(false)}
+                  className="flex min-h-[44px] items-center justify-center gap-2 rounded-lg border border-gold-600/40 bg-gold-100 py-2.5 text-sm font-bold text-gold-900"
+                >
+                  <Heart className="h-4 w-4 fill-gold-600 text-gold-600" />
+                  <span>Dukung via Saweria</span>
+                </Link>
+              )}
 
               <Link
                 href="/unduh"
@@ -115,7 +138,7 @@ export const Navbar: React.FC = () => {
                 className="flex min-h-[44px] items-center justify-center gap-2 rounded-lg bg-forest-900 py-2.5 text-sm font-bold text-white shadow"
               >
                 <Download className="h-4 w-4" />
-                <span>Unduh Gratis (v{SITE_CONFIG.release.latestVersion})</span>
+                <span>Unduh Gratis (v{latestVersion})</span>
               </Link>
             </div>
           </nav>

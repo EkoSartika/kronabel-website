@@ -2,42 +2,44 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Compass, ArrowRight } from "lucide-react";
 import { SITE_CONFIG } from "@/config/site";
+import { buildPublicOpenGraph, getGlobalBrandIdentity } from "@/lib/cms/global-config";
 import { getPublicPageContent } from "@/lib/cms/public-content";
 import { DEFAULT_ABOUT_CONTENT, sanitizeAboutContent } from "@/lib/cms/structured-content";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
-  title: `Tentang ${SITE_CONFIG.brandName} — Software Bel Sekolah Otomatis Gratis`,
-  description: `Mengenal ${SITE_CONFIG.brandName}, aplikasi bel sekolah otomatis Windows gratis dan 100% offline untuk mendukung ketertiban jadwal sekolah.`,
-  alternates: {
-    canonical: `${SITE_CONFIG.siteUrl}/tentang`,
-  },
-  openGraph: {
-    title: `Tentang ${SITE_CONFIG.brandName} — Software Bel Sekolah Otomatis Gratis`,
-    description: `Mengenal ${SITE_CONFIG.brandName}, aplikasi bel sekolah otomatis Windows gratis dan offline untuk sekolah.`,
-    url: `${SITE_CONFIG.siteUrl}/tentang`,
-    images: [
-      {
-        url: "/images/screenshot_real_compact.png",
-        width: 1280,
-        height: 720,
-        alt: `Tentang ${SITE_CONFIG.brandName}`,
-      },
-    ],
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: `Tentang ${SITE_CONFIG.brandName} — Software Bel Sekolah Otomatis`,
-    description: `Aplikasi bel sekolah otomatis Windows gratis dan offline untuk ketertiban jadwal sekolah.`,
-    images: ["/images/screenshot_real_compact.png"],
-  },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const brand = await getGlobalBrandIdentity();
+  const brandName = brand.brandName || SITE_CONFIG.brandName;
+  return {
+    title: `Tentang ${brandName} — Software Bel Sekolah Otomatis Gratis`,
+    description: `Mengenal ${brandName}, aplikasi bel sekolah otomatis Windows gratis dan 100% offline untuk mendukung ketertiban jadwal sekolah.`,
+    alternates: {
+      canonical: `${SITE_CONFIG.siteUrl}/tentang`,
+    },
+    openGraph: buildPublicOpenGraph({
+      brandName,
+      title: `Tentang ${brandName} — Software Bel Sekolah Otomatis Gratis`,
+      description: `Mengenal ${brandName}, aplikasi bel sekolah otomatis Windows gratis dan offline untuk sekolah.`,
+      url: `${SITE_CONFIG.siteUrl}/tentang`,
+      imageAlt: `Tentang ${brandName}`,
+    }),
+    twitter: {
+      card: "summary_large_image",
+      title: `Tentang ${brandName} — Software Bel Sekolah Otomatis`,
+      description: `Aplikasi bel sekolah otomatis Windows gratis dan offline untuk ketertiban jadwal sekolah.`,
+      images: ["/images/screenshot_real_compact.png"],
+    },
+  };
+}
 
 export default async function AboutPage() {
-  const rawIntro = await getPublicPageContent("about.intro", DEFAULT_ABOUT_CONTENT);
+  const [rawIntro, brand] = await Promise.all([
+    getPublicPageContent("about.intro", DEFAULT_ABOUT_CONTENT),
+    getGlobalBrandIdentity(),
+  ]);
   const intro = sanitizeAboutContent(rawIntro);
-  const brandToken = SITE_CONFIG.brandName;
+  const brandToken = brand.brandName || SITE_CONFIG.brandName;
   const titleParts = intro.title.includes(brandToken) ? intro.title.split(brandToken) : null;
 
   return (

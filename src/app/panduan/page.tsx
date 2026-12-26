@@ -3,37 +3,36 @@ import Image from "next/image";
 import Link from "next/link";
 import { AlertCircle, CheckCircle2, ChevronRight, Volume2 } from "lucide-react";
 import { SITE_CONFIG } from "@/config/site";
+import { buildPublicOpenGraph, getGlobalBrandIdentity } from "@/lib/cms/global-config";
 import { getPublicPageContent } from "@/lib/cms/public-content";
 import { DEFAULT_GUIDE_CONTENT, sanitizeGuideContent } from "@/lib/cms/structured-content";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
-  title: `Panduan Penggunaan Software Bel Sekolah Otomatis - ${SITE_CONFIG.brandName}`,
-  description: `Dokumentasi dan petunjuk lengkap penggunaan aplikasi bel sekolah otomatis Windows ${SITE_CONFIG.brandName}. Panduan instalasi, jadwal harian/Ramadan/ujian, pustaka audio MP3/WAV, dan solusi masalah.`,
-  alternates: {
-    canonical: `${SITE_CONFIG.siteUrl}/panduan`,
-  },
-  openGraph: {
-    title: `Panduan Penggunaan Software Bel Sekolah Otomatis - ${SITE_CONFIG.brandName}`,
-    description: `Dokumentasi lengkap penggunaan aplikasi bel sekolah otomatis ${SITE_CONFIG.brandName}. Panduan instalasi, multi-profil jadwal, dan audio bel sekolah.`,
-    url: `${SITE_CONFIG.siteUrl}/panduan`,
-    images: [
-      {
-        url: "/images/screenshot_real_compact.png",
-        width: 1280,
-        height: 720,
-        alt: `Panduan Penggunaan ${SITE_CONFIG.brandName}`,
-      },
-    ],
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: `Panduan Penggunaan Software Bel Sekolah Otomatis - ${SITE_CONFIG.brandName}`,
-    description: `Dokumentasi panduan instalasi dan operasional bel sekolah otomatis Windows KRONABEL.`,
-    images: ["/images/screenshot_real_compact.png"],
-  },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const brand = await getGlobalBrandIdentity();
+  const brandName = brand.brandName || SITE_CONFIG.brandName;
+  return {
+    title: `Panduan Penggunaan Software Bel Sekolah Otomatis - ${brandName}`,
+    description: `Dokumentasi dan petunjuk lengkap penggunaan aplikasi bel sekolah otomatis Windows ${brandName}. Panduan instalasi, jadwal harian/Ramadan/ujian, pustaka audio MP3/WAV, dan solusi masalah.`,
+    alternates: {
+      canonical: `${SITE_CONFIG.siteUrl}/panduan`,
+    },
+    openGraph: buildPublicOpenGraph({
+      brandName,
+      title: `Panduan Penggunaan Software Bel Sekolah Otomatis - ${brandName}`,
+      description: `Dokumentasi lengkap penggunaan aplikasi bel sekolah otomatis ${brandName}. Panduan instalasi, multi-profil jadwal, dan audio bel sekolah.`,
+      url: `${SITE_CONFIG.siteUrl}/panduan`,
+      imageAlt: `Panduan Penggunaan ${brandName}`,
+    }),
+    twitter: {
+      card: "summary_large_image",
+      title: `Panduan Penggunaan Software Bel Sekolah Otomatis - ${brandName}`,
+      description: `Dokumentasi panduan instalasi dan operasional bel sekolah otomatis Windows KRONABEL.`,
+      images: ["/images/screenshot_real_compact.png"],
+    },
+  };
+}
 
 function getHighlightToneClasses(tone?: "slate" | "amber" | "emerald"): string {
   if (tone === "amber") return "bg-amber-50/70 border-amber-200 text-amber-950";

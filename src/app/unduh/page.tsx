@@ -1,44 +1,51 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Download, Laptop, HelpCircle } from "lucide-react";
+import { Download, Laptop, HelpCircle, ShieldCheck, ExternalLink } from "lucide-react";
 import { SITE_CONFIG } from "@/config/site";
+import {
+  buildPublicOpenGraph,
+  getGlobalBrandIdentity,
+  getGlobalDownloadConfig,
+} from "@/lib/cms/global-config";
 import { getPublicPageContent } from "@/lib/cms/public-content";
 import { DEFAULT_DOWNLOAD_CONTENT, sanitizeDownloadContent } from "@/lib/cms/structured-content";
+import { CopyHashButton } from "@/components/DownloadHelper";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
-  title: `Download Aplikasi Bel Sekolah Otomatis Windows - ${SITE_CONFIG.appName}`,
-  description: `Download aplikasi bel sekolah otomatis gratis ${SITE_CONFIG.appName} v${SITE_CONFIG.release.latestVersion} untuk Windows 10 & 11 (64-bit). Tersedia paket resmi Windows Setup Installer (.exe) siap pakai 100% offline tanpa biaya langganan.`,
-  alternates: {
-    canonical: `${SITE_CONFIG.siteUrl}/unduh`,
-  },
-  openGraph: {
-    title: `Download Aplikasi Bel Sekolah Otomatis Windows - ${SITE_CONFIG.appName}`,
-    description: `Download ${SITE_CONFIG.appName} v${SITE_CONFIG.release.latestVersion} gratis untuk Windows 10 & 11 (64-bit). Paket resmi Windows Setup Installer (.exe) offline.`,
-    url: `${SITE_CONFIG.siteUrl}/unduh`,
-    images: [
-      {
-        url: "/images/screenshot_real_compact.png",
-        width: 1280,
-        height: 720,
-        alt: `Download ${SITE_CONFIG.appName} Aplikasi Bel Sekolah Otomatis`,
-      },
-    ],
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: `Download Aplikasi Bel Sekolah Otomatis - ${SITE_CONFIG.appName}`,
-    description: `Download software bel sekolah gratis untuk Windows 10 & 11 (64-bit). 100% offline dan tanpa lisensi berbayar.`,
-    images: ["/images/screenshot_real_compact.png"],
-  },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const [brand, dl] = await Promise.all([
+    getGlobalBrandIdentity(),
+    getGlobalDownloadConfig(),
+  ]);
+  const brandName = brand.brandName || SITE_CONFIG.brandName;
+  const ver = dl.latestVersion || SITE_CONFIG.release.latestVersion;
+  return {
+    title: `Download Aplikasi Bel Sekolah Otomatis Windows - ${brandName}`,
+    description: `Download aplikasi bel sekolah otomatis gratis ${brandName} v${ver} untuk Windows 10 & 11 (64-bit). Tersedia paket resmi Windows Setup Installer (.exe) siap pakai 100% offline tanpa biaya langganan.`,
+    alternates: {
+      canonical: `${SITE_CONFIG.siteUrl}/unduh`,
+    },
+    openGraph: buildPublicOpenGraph({
+      brandName,
+      title: `Download Aplikasi Bel Sekolah Otomatis Windows - ${brandName}`,
+      description: `Download ${brandName} v${ver} gratis untuk Windows 10 & 11 (64-bit). Paket resmi Windows Setup Installer (.exe) offline.`,
+      url: `${SITE_CONFIG.siteUrl}/unduh`,
+      imageAlt: `Download ${brandName} Aplikasi Bel Sekolah Otomatis`,
+    }),
+    twitter: {
+      card: "summary_large_image",
+      title: `Download Aplikasi Bel Sekolah Otomatis - ${brandName}`,
+      description: `Download software bel sekolah gratis untuk Windows 10 & 11 (64-bit). 100% offline dan tanpa lisensi berbayar.`,
+      images: ["/images/screenshot_real_compact.png"],
+    },
+  };
+}
 
 export default async function DownloadPage() {
-  const { release } = SITE_CONFIG;
   const rawDownload = await getPublicPageContent("download.header", DEFAULT_DOWNLOAD_CONTENT);
   const content = sanitizeDownloadContent(rawDownload);
-  const versionSuffix = ` v${release.latestVersion}`;
+  const versionSuffix = ` v${content.latestVersion}`;
   const hasVersionSuffix = content.title.endsWith(versionSuffix);
   const titlePrefix = hasVersionSuffix
     ? content.title.slice(0, content.title.length - versionSuffix.length)
@@ -53,7 +60,7 @@ export default async function DownloadPage() {
             {hasVersionSuffix ? (
               <>
                 {titlePrefix}{" "}
-                <span className="text-emerald-800">v{release.latestVersion}</span>
+                <span className="text-emerald-800">v{content.latestVersion}</span>
               </>
             ) : (
               content.title
@@ -65,9 +72,11 @@ export default async function DownloadPage() {
             </p>
           )}
           <div className="mt-4 flex flex-wrap items-center justify-center gap-x-3 gap-y-1.5 text-xs sm:text-sm text-slate-500 font-medium">
-            <span>Rilis: {release.releaseDate}</span>
+            <span>Versi: v{content.latestVersion}</span>
             <span>•</span>
-            <span>{release.architecture}</span>
+            <span>Rilis: {content.releaseDate}</span>
+            <span>•</span>
+            <span>{content.architecture}</span>
           </div>
         </div>
 
@@ -97,7 +106,7 @@ export default async function DownloadPage() {
               </span>
             </div>
 
-            <div>
+            <div className="space-y-3">
               {content.installerDownloadUrl ? (
                 <a
                   href={content.installerDownloadUrl}
@@ -115,11 +124,38 @@ export default async function DownloadPage() {
                   Unduhan Online Belum Tersedia
                 </button>
               )}
+
+              {/* Verifikasi SHA-256 & Tautan GitHub Release dari CMS */}
+              <div className="rounded-2xl bg-slate-50 border border-slate-200/80 p-3.5 sm:p-4 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-700">
+                    <ShieldCheck className="w-4 h-4 text-emerald-700 shrink-0" />
+                    <span>Checksum SHA-256 Installer</span>
+                  </span>
+                  <div className="flex items-center gap-2">
+                    <CopyHashButton hash={content.installerSha256} />
+                    {content.githubReleaseUrl && (
+                      <a
+                        href={content.githubReleaseUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold text-slate-700 hover:text-emerald-900 bg-white border border-slate-200 hover:border-emerald-300 rounded-md transition-colors"
+                      >
+                        <span>GitHub Release</span>
+                        <ExternalLink className="w-3 h-3 shrink-0" />
+                      </a>
+                    )}
+                  </div>
+                </div>
+                <code className="block w-full font-mono text-[11px] sm:text-xs text-slate-600 break-all select-all">
+                  {content.installerSha256}
+                </code>
+              </div>
             </div>
           </div>
         </div>
 
-        {/* CTA Panduan Penggunaan (proporsional dengan kartu Installer) */}
+        {/* CTA Panduan Penggunaan */}
         <div className="max-w-3xl mx-auto bg-emerald-950 rounded-3xl p-5 sm:p-7 text-white flex flex-col sm:flex-row items-center justify-between gap-4">
           <h3 className="text-lg sm:text-xl font-bold tracking-tight text-center sm:text-left">
             {content.ctaGuideTitle}

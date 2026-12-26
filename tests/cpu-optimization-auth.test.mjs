@@ -117,8 +117,14 @@ test("Phase 18: Static Assets Cache hanya melayani halaman statis non-CMS, CMS &
     "admin/layout.tsx wajib mengekspor force-dynamic agar rute admin tidak masuk staticAssetsIncrementalCache"
   );
 
+  const privacyPage = readRepoFile("src/app/privasi/page.tsx");
+  assert.match(
+    privacyPage,
+    /export const dynamic\s*=\s*["']force-dynamic["'];/,
+    "src/app/privasi/page.tsx wajib force-dynamic setelah dipindahkan ke CMS"
+  );
+
   for (const staticRouteFile of [
-    "src/app/privasi/page.tsx",
     "src/app/robots.ts",
     "src/app/sitemap.ts",
   ]) {
@@ -137,7 +143,8 @@ test("Phase 18: Static Assets Cache hanya melayani halaman statis non-CMS, CMS &
     for (const key of Object.keys(routes)) {
       assert.equal(key.startsWith("/admin"), false, `Rute admin ${key} tidak boleh masuk prerender-manifest`);
     }
-    for (const staticRoute of ["/privasi", "/robots.txt", "/sitemap.xml"]) {
+    assert.equal(Object.hasOwn(routes, "/privasi"), false, "/privasi harus dynamic SSR setelah dikelola CMS");
+    for (const staticRoute of ["/robots.txt", "/sitemap.xml"]) {
       assert.ok(Object.hasOwn(routes, staticRoute), `${staticRoute} harus masuk prerender-manifest`);
       assert.equal(routes[staticRoute].initialRevalidateSeconds, false, `${staticRoute} harus SSG murni`);
     }

@@ -7,7 +7,6 @@ import {
   LayoutDashboard,
   FileText,
   MessageSquare,
-  Settings,
   LogOut,
   ExternalLink,
   Menu,
@@ -110,7 +109,6 @@ export const AdminShell: React.FC<AdminShellProps> = ({ children }) => {
       icon: MessageSquare,
       badge: unreadCount > 0 ? unreadCount : undefined,
     },
-    { name: "Pengaturan", href: "/admin/pengaturan", icon: Settings },
     ...(adminUser?.role === "superadmin"
       ? [{ name: "Pengguna & Akses", href: "/admin/users", icon: Users }]
       : []),

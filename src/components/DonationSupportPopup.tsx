@@ -26,13 +26,18 @@ function getSafeSessionStorage(): Storage | null {
   }
 }
 
-export const DonationSupportPopup: React.FC = () => {
+export const DonationSupportPopup: React.FC<{
+  enabled?: boolean;
+  saweriaUrl?: string;
+  brandName?: string;
+}> = ({ enabled = true, saweriaUrl, brandName }) => {
   const pathname = usePathname();
   const [isOpen, setIsOpen] = useState(false);
   const previousFocusRef = useRef<HTMLElement | null>(null);
   const closeButtonRef = useRef<HTMLButtonElement | null>(null);
 
   useEffect(() => {
+    if (!enabled) return;
     const storage = getSafeSessionStorage();
     if (
       !shouldShowDonationPopup({
@@ -66,7 +71,7 @@ export const DonationSupportPopup: React.FC = () => {
     return () => {
       window.clearTimeout(timer);
     };
-  }, [pathname]);
+  }, [pathname, enabled]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -96,7 +101,7 @@ export const DonationSupportPopup: React.FC = () => {
     previousFocusRef.current?.focus();
   };
 
-  if (pathname?.startsWith("/admin") || !isOpen) {
+  if (!enabled || pathname?.startsWith("/admin") || !isOpen) {
     return null;
   }
 
@@ -138,7 +143,7 @@ export const DonationSupportPopup: React.FC = () => {
             id="donation-popup-title"
             className="text-xl font-extrabold tracking-tight text-forest-950 sm:text-2xl"
           >
-            {DONATION_POPUP_COPY.title}
+            {brandName ? `Dukung Pengembangan ${brandName}` : DONATION_POPUP_COPY.title}
           </h2>
         </div>
 
@@ -152,7 +157,7 @@ export const DonationSupportPopup: React.FC = () => {
         {/* Tombol Aksi */}
         <div className="mt-6 flex flex-col gap-2.5 sm:flex-row-reverse sm:items-center sm:gap-3">
           <a
-            href={getSafeDonationUrl()}
+            href={getSafeDonationUrl(saweriaUrl)}
             target="_blank"
             rel="noopener noreferrer"
             onClick={handleDismiss}

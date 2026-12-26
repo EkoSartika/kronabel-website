@@ -105,15 +105,16 @@ test('Phase 3B Contracts - Masukan pagination/response & Pengaturan JSONB struct
   assert.match(adminFeedbackPage, /params\.set\("limit",\s*pageSize\.toString\(\)\)/);
   assert.match(adminFeedbackPage, /data\.feedbacks\s*\|\|\s*data\.feedback/);
 
-  // Settings API and UI match DB schema: general, donation, release + is_public
+  // Settings API maintains legacy DB schema (general, donation, release + is_public),
+  // while /admin/pengaturan displays read-only fixed domain config & redirects daily edits to /admin/konten
   const settingsApi = readRepoFile('src/app/api/admin/settings/route.ts');
   const settingsPage = readRepoFile('src/app/admin/pengaturan/page.tsx');
   for (const key of ['"general"', '"donation"', '"release"']) {
     assert.match(settingsApi, new RegExp(key));
-    assert.match(settingsPage, new RegExp(key.replace(/"/g, '')));
   }
   assert.match(settingsApi, /is_public/);
-  assert.match(settingsPage, /is_public:\s*true/);
+  assert.match(settingsPage, /readOnly/);
+  assert.match(settingsPage, /\/admin\/konten/);
 });
 
 test('Phase 3B Sync - Website synchronized to KRONABEL v1.2.5 official Installer-only release', () => {

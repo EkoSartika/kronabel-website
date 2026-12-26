@@ -240,7 +240,7 @@ export function HomeCmsEditor({
       <div className="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
         <SectionToolbar
           title="1. Hero Section"
-          subtitle="Judul utama, subjudul, tagline, tombol CTA, lencana pratinjau, dan gambar aplikasi"
+          subtitle="Konten khusus Hero halaman Beranda (/). Identitas merek global (Navbar, Logo, Footer) dikelola di tab Footer."
           status={hero.status}
           saving={savingKey === "home.hero"}
           saveLabel="Simpan Hero"
@@ -261,7 +261,7 @@ export function HomeCmsEditor({
           <div className="p-6 space-y-4">
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <div className="space-y-1.5">
-                <label className="text-xs font-bold text-slate-700 block">Judul Aplikasi</label>
+                <label className="text-xs font-bold text-slate-700 block">Judul Utama Hero</label>
                 <input
                   type="text"
                   value={hero.data.heading}

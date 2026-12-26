@@ -11,11 +11,13 @@ import {
 
 export interface FeedbackFormProps {
   content?: Partial<FeedbackCmsContent>;
+  brandName?: string;
 }
 
-export function FeedbackForm({ content }: FeedbackFormProps = {}) {
+export function FeedbackForm({ content, brandName }: FeedbackFormProps = {}) {
   const cms = content ? sanitizeFeedbackContent(content) : DEFAULT_FEEDBACK_CONTENT;
-  const brandSuffix = ` ${SITE_CONFIG.brandName}`;
+  const resolvedBrand = brandName || SITE_CONFIG.brandName;
+  const brandSuffix = ` ${resolvedBrand}`;
   const hasBrandSuffix = cms.title.endsWith(brandSuffix);
   const titlePrefix = hasBrandSuffix ? cms.title.slice(0, -brandSuffix.length) : cms.title;
   const [name, setName] = useState("");
@@ -97,7 +99,7 @@ export function FeedbackForm({ content }: FeedbackFormProps = {}) {
             {hasBrandSuffix ? (
               <>
                 {titlePrefix}{" "}
-                <span className="text-emerald-800">{SITE_CONFIG.brandName}</span>
+                <span className="text-emerald-800">{resolvedBrand}</span>
               </>
             ) : (
               cms.title

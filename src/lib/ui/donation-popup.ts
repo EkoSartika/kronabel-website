@@ -59,8 +59,19 @@ export function markDonationPopupSeen(storage: SessionStorageLike | null | undef
 }
 
 /**
- * Memastikan URL tujuan CTA donasi tetap menggunakan origin HTTPS Saweria resmi dari SITE_CONFIG.
+ * Memastikan URL tujuan CTA donasi tetap menggunakan origin HTTPS yang aman,
+ * dengan fallback ke SITE_CONFIG.donation.url.
  */
-export function getSafeDonationUrl(): string {
+export function getSafeDonationUrl(overrideUrl?: string): string {
+  if (typeof overrideUrl === "string" && overrideUrl.trim()) {
+    try {
+      const parsed = new URL(overrideUrl.trim());
+      if (parsed.protocol === "https:") {
+        return parsed.toString();
+      }
+    } catch {
+      return SITE_CONFIG.donation.url;
+    }
+  }
   return SITE_CONFIG.donation.url;
 }

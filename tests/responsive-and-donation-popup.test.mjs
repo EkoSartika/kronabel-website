@@ -107,6 +107,11 @@ test("Donation Pop-up - Copy sukarela, tombol tutup X / Nanti Saja, tautan Sawer
   assert.ok(DONATION_POPUP_COPY.message.includes("tidak ada kewajiban untuk berdonasi"));
   assert.equal(getSafeDonationUrl(), SITE_CONFIG.donation.url);
   assert.ok(getSafeDonationUrl().startsWith("https://saweria.co/"));
+  assert.equal(
+    getSafeDonationUrl("https://saweria.co/customdev"),
+    "https://saweria.co/customdev"
+  );
+  assert.equal(getSafeDonationUrl("http://evil.invalid"), SITE_CONFIG.donation.url);
 
   const popupSource = fs.readFileSync(
     path.join(projectRoot, "src/components/DonationSupportPopup.tsx"),
@@ -119,7 +124,7 @@ test("Donation Pop-up - Copy sukarela, tombol tutup X / Nanti Saja, tautan Sawer
   assert.ok(popupSource.includes('event.key === "Escape"'));
   assert.ok(popupSource.includes("motion-reduce:transition-none"));
   assert.ok(popupSource.includes('rel="noopener noreferrer"'));
-  assert.ok(layoutSource.includes("<DonationSupportPopup />"));
+  assert.ok(layoutSource.includes("<DonationSupportPopup"));
 });
 
 test("Responsive Web & Admin UI - Kontrak viewport mobile 360px+, touch target >=44px, dan anti-overflow", () => {

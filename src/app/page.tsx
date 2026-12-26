@@ -5,6 +5,11 @@ import Link from "next/link";
 import { SITE_CONFIG } from "@/config/site";
 import { FaqSection } from "@/components/FaqSection";
 import {
+  buildPublicOpenGraph,
+  getGlobalBrandIdentity,
+  getGlobalDownloadConfig,
+} from "@/lib/cms/global-config";
+import {
   getPublicPageContent,
   resolveSafeHeroPreviewImage,
 } from "@/lib/cms/public-content";
@@ -44,32 +49,34 @@ import {
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
-  title: `${SITE_CONFIG.appName} — Aplikasi Bel Sekolah Otomatis Windows (Gratis & Offline)`,
-  description: `Download ${SITE_CONFIG.appName} v${SITE_CONFIG.release.latestVersion}, software bel sekolah otomatis gratis untuk PC Windows 10 & 11 (64-bit). Bekerja 100% offline, mendukung speaker internal & eksternal jack 3,5 mm, deteksi audio dinamis, multi-profil, dan tanpa biaya langganan.`,
-  alternates: {
-    canonical: SITE_CONFIG.siteUrl,
-  },
-  openGraph: {
-    title: `${SITE_CONFIG.appName} — Aplikasi Bel Sekolah Otomatis Windows`,
-    description: `Download ${SITE_CONFIG.appName} v${SITE_CONFIG.release.latestVersion} gratis untuk Windows 10 & 11. Bekerja 100% offline dengan dukungan speaker eksternal jack 3,5 mm, audio MP3/WAV, dan multi-profil.`,
-    url: SITE_CONFIG.siteUrl,
-    images: [
-      {
-        url: "/images/screenshot_real_compact.png",
-        width: 1280,
-        height: 720,
-        alt: "Antarmuka Aplikasi Bel Sekolah Otomatis KRONABEL",
-      },
-    ],
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: `${SITE_CONFIG.appName} — Aplikasi Bel Sekolah Otomatis Windows`,
-    description: `Software bel sekolah otomatis gratis untuk Windows 10 & 11 (64-bit). Mendukung speaker eksternal jack 3,5 mm, 100% offline, dan tanpa biaya langganan.`,
-    images: ["/images/screenshot_real_compact.png"],
-  },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const [brand, dl] = await Promise.all([
+    getGlobalBrandIdentity(),
+    getGlobalDownloadConfig(),
+  ]);
+  const brandName = brand.brandName || SITE_CONFIG.brandName;
+  const ver = dl.latestVersion || SITE_CONFIG.release.latestVersion;
+  return {
+    title: `${brandName} — Aplikasi Bel Sekolah Otomatis Windows (Gratis & Offline)`,
+    description: `Download ${brandName} v${ver}, software bel sekolah otomatis gratis untuk PC Windows 10 & 11 (64-bit). Bekerja 100% offline, mendukung speaker internal & eksternal jack 3,5 mm, deteksi audio dinamis, multi-profil, dan tanpa biaya langganan.`,
+    alternates: {
+      canonical: SITE_CONFIG.siteUrl,
+    },
+    openGraph: buildPublicOpenGraph({
+      brandName,
+      title: `${brandName} — Aplikasi Bel Sekolah Otomatis Windows`,
+      description: `Download ${brandName} v${ver} gratis untuk Windows 10 & 11. Bekerja 100% offline dengan dukungan speaker eksternal jack 3,5 mm, audio MP3/WAV, dan multi-profil.`,
+      url: SITE_CONFIG.siteUrl,
+      imageAlt: `Antarmuka Aplikasi Bel Sekolah Otomatis ${brandName}`,
+    }),
+    twitter: {
+      card: "summary_large_image",
+      title: `${brandName} — Aplikasi Bel Sekolah Otomatis Windows`,
+      description: `Software bel sekolah otomatis gratis untuk Windows 10 & 11 (64-bit). Mendukung speaker eksternal jack 3,5 mm, 100% offline, dan tanpa biaya langganan.`,
+      images: ["/images/screenshot_real_compact.png"],
+    },
+  };
+}
 
 const ICON_COMPONENTS: Record<HomeCardIcon, React.ComponentType<{ className?: string }>> = {
   clock: Clock,

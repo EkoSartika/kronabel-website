@@ -40,12 +40,16 @@ const {
   DEFAULT_DOWNLOAD_CONTENT,
   DEFAULT_FEEDBACK_CONTENT,
   DEFAULT_GUIDE_CONTENT,
+  DEFAULT_PRIVACY_CONTENT,
+  DEFAULT_SUPPORT_CONTENT,
   sanitizeAboutContent,
   sanitizeChangelogContent,
   sanitizeCmsImagePath,
   sanitizeDownloadContent,
   sanitizeFeedbackContent,
   sanitizeGuideContent,
+  sanitizePrivacyContent,
+  sanitizeSupportContent,
   validateAndSanitizeCmsPayload,
 } = await import("../src/lib/cms/structured-content.ts");
 const { SITE_CONFIG } = await import("../src/config/site.ts");
@@ -335,10 +339,10 @@ test("Navigasi Publik, Urutan Tab CMS, Editor Saran, dan Sidebar Admin", () => {
     ]
   );
 
-  // 2. Urutan 8 tab CMS menyamai menu utama lalu Dukungan & Footer
+  // 2. Urutan 9 tab CMS menyamai struktur satu pusat pengelolaan konten (termasuk Privasi sebelum Footer)
   const kontenCode = fs.readFileSync(path.join(projectRoot, "src/app/admin/konten/page.tsx"), "utf8");
   const tabLabels = [...kontenCode.matchAll(/label:\s*"([^"]+)"/g)].map((m) => m[1]);
-  assert.deepEqual(tabLabels.slice(0, 8), [
+  assert.deepEqual(tabLabels.slice(0, 9), [
     "Beranda",
     "Panduan",
     "Riwayat Versi",
@@ -346,18 +350,25 @@ test("Navigasi Publik, Urutan Tab CMS, Editor Saran, dan Sidebar Admin", () => {
     "Unduh",
     "Saran",
     "Dukungan",
+    "Privasi",
     "Footer",
   ]);
   assert.match(kontenCode, /"feedback\.intro"/);
+  assert.match(kontenCode, /"privacy\.header"/);
+  assert.ok(kontenCode.includes("Editor Konten Website (CMS)"));
+  assert.ok(
+    !kontenCode.includes("Kelola teks, subjudul, tombol, dan media seluruh halaman publik KRONABEL."),
+    "Keterangan di bawah judul CMS harus dihapus"
+  );
 
-  // 3. Sidebar admin meniadakan Halaman dan Pustaka Media, Dashboard tanpa kartu Media, /admin/media dihapus
+  // 3. Sidebar admin meniadakan Halaman, Pustaka Media, dan Pengaturan; Dashboard tanpa link /admin/pengaturan
   const adminShell = fs.readFileSync(path.join(projectRoot, "src/components/admin/AdminShell.tsx"), "utf8");
-  assert.doesNotMatch(adminShell, /\/admin\/halaman|\/admin\/media|Pustaka Media/);
+  assert.doesNotMatch(adminShell, /\/admin\/halaman|\/admin\/media|Pustaka Media|\/admin\/pengaturan|name:\s*"Pengaturan"/);
   assert.match(adminShell, /\/admin\/konten/);
   assert.match(adminShell, /\/admin\/masukan/);
 
   const adminHome = fs.readFileSync(path.join(projectRoot, "src/app/admin/page.tsx"), "utf8");
-  assert.doesNotMatch(adminHome, /\/admin\/media|Pustaka Media/);
+  assert.doesNotMatch(adminHome, /\/admin\/media|Pustaka Media|\/admin\/pengaturan/);
   assert.equal(fs.existsSync(path.join(projectRoot, "src/app/admin/media/page.tsx")), false);
 
   // 4. Halaman /masukan membaca CMS + revalidatePath + validasi menolak payload Saran invalid
@@ -501,7 +512,196 @@ test("Upgrade CMS Beranda Lengkap (7 section) & Footer CMS Roundtrip + Fallback 
     assert.match(footerCode, /cms\.saweriaUrl/);
     assert.ok(fs.existsSync(path.join(projectRoot, "src/components/admin/HomeCmsEditor.tsx")));
     assert.ok(fs.existsSync(path.join(projectRoot, "src/components/admin/FooterCmsEditor.tsx")));
+    assert.ok(fs.existsSync(path.join(projectRoot, "src/components/admin/PrivacyCmsEditor.tsx")));
   } finally {
     sqlite.close();
   }
+});
+
+test("Restrukturisasi CMS 9 Tab - Unduh (SHA-256 & GitHub), Dukungan (Status & Saweria), dan Privasi CMS", async () => {
+  // 1. Kompatibilitas mundur data download.header & support.intro lama
+  const legacyDownload = sanitizeDownloadContent({
+    title: "Unduh Kronabel v1.2.5",
+    installerFilename: "KRONABEL_Setup_v1.2.5.exe",
+  });
+  assert.equal(legacyDownload.latestVersion, DEFAULT_DOWNLOAD_CONTENT.latestVersion);
+  assert.equal(legacyDownload.installerSha256, DEFAULT_DOWNLOAD_CONTENT.installerSha256);
+  assert.equal(legacyDownload.githubReleaseUrl, DEFAULT_DOWNLOAD_CONTENT.githubReleaseUrl);
+
+  const legacySupport = sanitizeSupportContent({
+    title: "Dukung KRONABEL",
+    buttonText: "Dukung Sekarang",
+  });
+  assert.equal(legacySupport.supportStatus, "active");
+  assert.equal(legacySupport.saweriaUrl, DEFAULT_SUPPORT_CONTENT.saweriaUrl);
+
+  // 2. Validasi menolak SHA-256 cacat, URL tidak aman, atau bagian Privasi tanpa judul
+  assert.throws(
+    () =>
+      validateAndSanitizeCmsPayload("download.header", {
+        ...DEFAULT_DOWNLOAD_CONTENT,
+        installerSha256: "bukan-sha256-valid",
+      }),
+    /INVALID_INPUT/
+  );
+  assert.throws(
+    () =>
+      validateAndSanitizeCmsPayload("download.header", {
+        ...DEFAULT_DOWNLOAD_CONTENT,
+        githubReleaseUrl: "javascript:alert(1)",
+      }),
+    /INVALID_INPUT/
+  );
+  assert.throws(
+    () =>
+      validateAndSanitizeCmsPayload("support.intro", {
+        ...DEFAULT_SUPPORT_CONTENT,
+        saweriaUrl: "http://saweria.co/tidak-https",
+      }),
+    /INVALID_INPUT/
+  );
+  assert.throws(
+    () =>
+      validateAndSanitizeCmsPayload("privacy.header", {
+        ...DEFAULT_PRIVACY_CONTENT,
+        sections: [{ id: "bad", icon: "shield", title: "   ", description: "x", items: [] }],
+      }),
+    /INVALID_INPUT/
+  );
+
+  // 3. Roundtrip D1 untuk download.header, support.intro, dan privacy.header (+ Draft fallback)
+  const { db, sqlite } = createTestD1Adapter();
+  try {
+    sqlite.exec(
+      "INSERT INTO admin_users (id, email, username, password_hash, password_salt, role) VALUES ('editor-restruct', 'editor-r@example.invalid', 'editor_r', 'h', 's', 'editor');"
+    );
+
+    const customSha = "a".repeat(64);
+    await saveSiteContentWithHistory(db, "editor-restruct", "editor", {
+      key: "download.header",
+      page: "unduh",
+      section: "header",
+      title: "Unduhan v1.2.6",
+      content: validateAndSanitizeCmsPayload("download.header", {
+        ...DEFAULT_DOWNLOAD_CONTENT,
+        latestVersion: "1.2.6",
+        releaseDate: "30 Desember 2026",
+        installerSha256: customSha,
+        githubReleaseUrl: "https://github.com/EkoSartika/kronabel/releases/tag/v1.2.6",
+      }),
+      status: "published",
+    });
+
+    await saveSiteContentWithHistory(db, "editor-restruct", "editor", {
+      key: "support.intro",
+      page: "dukungan",
+      section: "intro",
+      title: "Dukungan Uji",
+      content: validateAndSanitizeCmsPayload("support.intro", {
+        ...DEFAULT_SUPPORT_CONTENT,
+        supportStatus: "inactive",
+        saweriaUrl: "https://saweria.co/kronabel-uji",
+        buttonText: "Kirim Dukungan",
+      }),
+      status: "published",
+    });
+
+    await saveSiteContentWithHistory(db, "editor-restruct", "editor", {
+      key: "privacy.header",
+      page: "privasi",
+      section: "header",
+      title: "Kebijakan Privasi Uji",
+      content: validateAndSanitizeCmsPayload("privacy.header", {
+        ...DEFAULT_PRIVACY_CONTENT,
+        lastUpdated: "26 Desember 2026",
+        sections: [
+          ...DEFAULT_PRIVACY_CONTENT.sections,
+          {
+            id: "bagian-tambahan",
+            icon: "file",
+            title: "5. Kebijakan Retensi Log",
+            description: "Log sistem dibersihkan berkala.",
+            items: ["Retensi: Maksimal 30 hari."],
+            note: "Catatan retensi tambahan.",
+          },
+        ],
+      }),
+      status: "published",
+    });
+
+    const loadedDl = sanitizeDownloadContent(await getPublicPageContent("download.header", DEFAULT_DOWNLOAD_CONTENT, { db }));
+    assert.equal(loadedDl.latestVersion, "1.2.6");
+    assert.equal(loadedDl.installerSha256, customSha);
+    assert.equal(loadedDl.githubReleaseUrl, "https://github.com/EkoSartika/kronabel/releases/tag/v1.2.6");
+
+    const loadedSupport = sanitizeSupportContent(await getPublicPageContent("support.intro", DEFAULT_SUPPORT_CONTENT, { db }));
+    assert.equal(loadedSupport.supportStatus, "inactive");
+    assert.equal(loadedSupport.saweriaUrl, "https://saweria.co/kronabel-uji");
+    assert.equal(loadedSupport.buttonText, "Kirim Dukungan");
+
+    const loadedPrivacy = sanitizePrivacyContent(await getPublicPageContent("privacy.header", DEFAULT_PRIVACY_CONTENT, { db }));
+    assert.equal(loadedPrivacy.lastUpdated, "26 Desember 2026");
+    assert.equal(loadedPrivacy.sections.length, 5);
+    assert.equal(loadedPrivacy.sections[4].note, "Catatan retensi tambahan.");
+
+    // Uji Draft privasi fallback ke default
+    await saveSiteContentWithHistory(db, "editor-restruct", "editor", {
+      key: "privacy.header",
+      page: "privasi",
+      section: "header",
+      title: "Draft Privasi",
+      content: validateAndSanitizeCmsPayload("privacy.header", {
+        ...DEFAULT_PRIVACY_CONTENT,
+        title: "PRIVASI DRAFT RAHASIA",
+      }),
+      status: "draft",
+    });
+    const draftFallbackPrivacy = sanitizePrivacyContent(
+      await getPublicPageContent("privacy.header", DEFAULT_PRIVACY_CONTENT, { db })
+    );
+    assert.equal(draftFallbackPrivacy.title, DEFAULT_PRIVACY_CONTENT.title);
+
+    // 4. Verifikasi sumber halaman publik membaca CMS
+    const privasiPage = fs.readFileSync(path.join(projectRoot, "src/app/privasi/page.tsx"), "utf8");
+    assert.match(privasiPage, /getPublicPageContent\("privacy\.header"/);
+    const unduhPage = fs.readFileSync(path.join(projectRoot, "src/app/unduh/page.tsx"), "utf8");
+    assert.match(unduhPage, /content\.installerSha256/);
+    assert.match(unduhPage, /content\.githubReleaseUrl/);
+    const dukunganPage = fs.readFileSync(path.join(projectRoot, "src/app/dukungan/page.tsx"), "utf8");
+    assert.match(dukunganPage, /support\.saweriaUrl/);
+    assert.match(dukunganPage, /support\.supportStatus/);
+  } finally {
+    sqlite.close();
+  }
+});
+
+test("CHK-RESTRUCT - Single Source of Truth Identitas Merek Global pada footer.general & Isolasi Hero", () => {
+  const globalConfigCode = fs.readFileSync(path.join(projectRoot, "src/lib/cms/global-config.ts"), "utf8");
+  assert.match(globalConfigCode, /getGlobalBrandIdentity/);
+  assert.match(globalConfigCode, /"footer\.general"/);
+
+  const layoutCode = fs.readFileSync(path.join(projectRoot, "src/app/layout.tsx"), "utf8");
+  assert.match(layoutCode, /export async function generateMetadata\(\)/);
+  assert.match(layoutCode, /getGlobalBrandIdentity\(\)/);
+  assert.match(layoutCode, /brandName=\{footerContent\.brandName\}/);
+  assert.match(layoutCode, /brandSubtitle=\{footerContent\.brandSubtitle\}/);
+  assert.match(layoutCode, /logoUrl=\{footerContent\.logoUrl\}/);
+  assert.match(layoutCode, /<Footer content=\{footerContent\} \/>/);
+
+  const jsonLdCode = fs.readFileSync(path.join(projectRoot, "src/components/JsonLd.tsx"), "utf8");
+  assert.match(jsonLdCode, /getGlobalBrandIdentity/);
+  assert.match(jsonLdCode, /brand\.brandName/);
+  assert.match(jsonLdCode, /brand\.logoUrl/);
+
+  const popupCode = fs.readFileSync(path.join(projectRoot, "src/components/DonationSupportPopup.tsx"), "utf8");
+  assert.match(popupCode, /Dukung Pengembangan \$\{brandName\}/);
+
+  const homeEditorCode = fs.readFileSync(path.join(projectRoot, "src/components/admin/HomeCmsEditor.tsx"), "utf8");
+  assert.ok(!homeEditorCode.includes("Judul Aplikasi"), "Hero tidak boleh dilabeli Judul Aplikasi global");
+  assert.ok(homeEditorCode.includes("Judul Utama Hero"));
+  assert.match(homeEditorCode, /Identitas merek global.*dikelola di tab Footer/);
+
+  const homePageCode = fs.readFileSync(path.join(projectRoot, "src/app/page.tsx"), "utf8");
+  assert.match(homePageCode, /export async function generateMetadata\(\)/);
+  assert.ok(!homePageCode.includes("<Navbar"), "page.tsx tidak boleh merender sumber identitas global terpisah");
 });

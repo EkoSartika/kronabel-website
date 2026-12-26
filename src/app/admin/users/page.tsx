@@ -262,7 +262,7 @@ export default function AdminUsersPage() {
                   className="w-full px-3.5 py-2 text-sm rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-600"
                 >
                   <option value="editor">Editor (Konten & Upload Media)</option>
-                  <option value="admin">Admin (+ Pengaturan, Hapus Media/Masukan)</option>
+                  <option value="admin">Admin (+ Kelola Masukan & Sistem)</option>
                   <option value="superadmin">Superadmin (Kontrol Penuh + Pengguna)</option>
                 </select>
               </div>

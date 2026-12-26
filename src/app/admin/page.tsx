@@ -5,15 +5,19 @@ import {
   MessageSquare,
   FileText,
   Layers,
-  Settings,
+  Heart,
+  Download,
   ArrowRight,
   AlertCircle,
 } from "lucide-react";
 import { authenticateAccessAdmin } from "@/lib/auth/d1-access-auth";
 import { resolveD1Database } from "@/lib/db/d1";
 import { queryFeedbackForAdmin } from "@/lib/db/repositories/feedback";
-import { countSiteContents } from "@/lib/db/repositories/content";
-import { SITE_CONFIG } from "@/config/site";
+import { countSiteContents, getPublishedPageContent } from "@/lib/db/repositories/content";
+import {
+  DEFAULT_DOWNLOAD_CONTENT,
+  sanitizeDownloadContent,
+} from "@/lib/cms/structured-content";
 
 export default async function AdminDashboardPage() {
   const reqHeaders = await headers();
@@ -58,18 +62,25 @@ export default async function AdminDashboardPage() {
   }> = [];
   let isD1Connected = false;
 
+  let latestReleaseVersion = DEFAULT_DOWNLOAD_CONTENT.latestVersion;
+  let releaseArchitecture = DEFAULT_DOWNLOAD_CONTENT.architecture;
+
   try {
     const db = await resolveD1Database();
     if (db) {
       isD1Connected = true;
-      const [fbResult, contentCount] = await Promise.all([
+      const [fbResult, contentCount, downloadCms] = await Promise.all([
         queryFeedbackForAdmin(db, authRes.user.role, { limit: 5, offset: 0 }),
         countSiteContents(db),
+        getPublishedPageContent(db, "download.header", DEFAULT_DOWNLOAD_CONTENT),
       ]);
       totalFeedback = fbResult.total;
       unreadFeedback = fbResult.unreadCount;
       recentFeedbacks = fbResult.items;
       totalContent = contentCount;
+      const sanitizedDownload = sanitizeDownloadContent(downloadCms);
+      latestReleaseVersion = sanitizedDownload.latestVersion;
+      releaseArchitecture = sanitizedDownload.architecture;
     }
   } catch {
     isD1Connected = false;
@@ -94,7 +105,7 @@ export default async function AdminDashboardPage() {
     },
     {
       title: "Blok Konten Dikelola",
-      value: totalContent || 4,
+      value: totalContent || 8,
       sublabel: "Tersinkronisasi ke Cloudflare D1",
       icon: FileText,
       color: "from-emerald-600 to-forest-900",
@@ -102,18 +113,18 @@ export default async function AdminDashboardPage() {
     },
     {
       title: "Versi Rilis Terkini",
-      value: `v${SITE_CONFIG.release.latestVersion}`,
-      sublabel: "Windows 10/11 64-bit",
+      value: `v${latestReleaseVersion}`,
+      sublabel: releaseArchitecture,
       icon: Layers,
       color: "from-slate-700 to-slate-900",
-      href: "/admin/pengaturan",
+      href: "/admin/konten?tab=unduh",
     },
   ];
 
   const quickNav = [
     {
-      title: "Kelola Konten Halaman",
-      description: "Sunting teks judul, subjudul, deskripsi, dan tombol aksi seluruh halaman publik.",
+      title: "Kelola Konten Halaman (9 Tab CMS)",
+      description: "Sunting Beranda, Panduan, Riwayat Versi, Tentang, Unduh, Saran, Dukungan, Privasi, dan Footer.",
       icon: FileText,
       href: "/admin/konten",
       badge: "CMS Utama",
@@ -126,11 +137,18 @@ export default async function AdminDashboardPage() {
       badge: unreadFeedback > 0 ? `${unreadFeedback} Baru` : "Feedback",
     },
     {
-      title: "Pengaturan & Tautan Saweria",
-      description: "Atur konfigurasi umum, akun Saweria, profil pengembang, dan tautan rilis biner.",
-      icon: Settings,
-      href: "/admin/pengaturan",
-      badge: "Konfigurasi",
+      title: "Rilis & Installer Resmi",
+      description: "Perbarui versi rilis, tanggal, URL installer, SHA-256, dan tautan GitHub Release di tab Unduh.",
+      icon: Download,
+      href: "/admin/konten?tab=unduh",
+      badge: `v${latestReleaseVersion}`,
+    },
+    {
+      title: "Dukungan Pengembang (Saweria)",
+      description: "Atur status aktif/nonaktif dukungan dan URL Saweria langsung di tab Dukungan.",
+      icon: Heart,
+      href: "/admin/konten?tab=dukungan",
+      badge: "Dukungan",
     },
   ];
 
@@ -173,10 +191,10 @@ export default async function AdminDashboardPage() {
             </p>
           </div>
           <Link
-            href="/admin/pengaturan"
+            href="/admin/konten"
             className="shrink-0 px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs shadow-sm transition-all"
           >
-            Buka Pengaturan
+            Buka Kelola Konten
           </Link>
         </div>
       )}

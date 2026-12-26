@@ -41,9 +41,9 @@ export function FooterCmsEditor({
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-100">
         <div>
-          <h2 className="text-lg font-bold text-slate-900">Editor Footer &amp; Identitas Merek</h2>
+          <h2 className="text-lg font-bold text-slate-900">Editor Footer &amp; Identitas Merek Global</h2>
           <p className="text-xs text-slate-500">
-            Kelola nama merek, tagline, logo, gambar aplikasi, navigasi footer, dukungan Saweria, dan hak cipta.
+            Sumber utama (Single Source of Truth) identitas merek pada Navbar, Footer, dan metadata global, beserta navigasi, dukungan Saweria, dan hak cipta.
           </p>
         </div>
         <div className="flex items-center gap-2.5">

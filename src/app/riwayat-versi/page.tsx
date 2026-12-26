@@ -2,6 +2,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { CheckCircle2, Download, Sparkles } from "lucide-react";
 import { SITE_CONFIG } from "@/config/site";
+import {
+  buildPublicOpenGraph,
+  getGlobalBrandIdentity,
+  getGlobalDownloadConfig,
+} from "@/lib/cms/global-config";
 import { getPublicPageContent } from "@/lib/cms/public-content";
 import {
   DEFAULT_CHANGELOG_CONTENT,
@@ -11,32 +16,35 @@ import {
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
-  title: `Riwayat Versi & Pembaruan Aplikasi Bel Sekolah - ${SITE_CONFIG.brandName}`,
-  description: `Catatan rilis dan riwayat pembaruan resmi ${SITE_CONFIG.brandName} (${SITE_CONFIG.brandSubtitle}) versi v${SITE_CONFIG.release.latestVersion}. Dukungan speaker eksternal jack 3,5 mm terkonfirmasi pengujian fisik, perutean audio dinamis, dan stabilitas bel sekolah otomatis Windows.`,
-  alternates: {
-    canonical: `${SITE_CONFIG.siteUrl}/riwayat-versi`,
-  },
-  openGraph: {
-    title: `Riwayat Versi & Pembaruan Aplikasi Bel Sekolah - ${SITE_CONFIG.brandName}`,
-    description: `Catatan rilis resmi ${SITE_CONFIG.brandName} v${SITE_CONFIG.release.latestVersion}. Stabilitas scheduler dan audio bel sekolah otomatis.`,
-    url: `${SITE_CONFIG.siteUrl}/riwayat-versi`,
-    images: [
-      {
-        url: "/images/screenshot_real_compact.png",
-        width: 1280,
-        height: 720,
-        alt: `Catatan Rilis ${SITE_CONFIG.brandName}`,
-      },
-    ],
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: `Riwayat Versi Bel Sekolah Otomatis - ${SITE_CONFIG.brandName}`,
-    description: `Catatan pembaruan dan peningkatan fitur bel sekolah otomatis Windows KRONABEL.`,
-    images: ["/images/screenshot_real_compact.png"],
-  },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const [brand, dl] = await Promise.all([
+    getGlobalBrandIdentity(),
+    getGlobalDownloadConfig(),
+  ]);
+  const brandName = brand.brandName || SITE_CONFIG.brandName;
+  const brandSubtitle = brand.brandSubtitle || SITE_CONFIG.brandSubtitle;
+  const ver = dl.latestVersion || SITE_CONFIG.release.latestVersion;
+  return {
+    title: `Riwayat Versi & Pembaruan Aplikasi Bel Sekolah - ${brandName}`,
+    description: `Catatan rilis dan riwayat pembaruan resmi ${brandName} (${brandSubtitle}) versi v${ver}. Dukungan speaker eksternal jack 3,5 mm terkonfirmasi pengujian fisik, perutean audio dinamis, dan stabilitas bel sekolah otomatis Windows.`,
+    alternates: {
+      canonical: `${SITE_CONFIG.siteUrl}/riwayat-versi`,
+    },
+    openGraph: buildPublicOpenGraph({
+      brandName,
+      title: `Riwayat Versi & Pembaruan Aplikasi Bel Sekolah - ${brandName}`,
+      description: `Catatan rilis resmi ${brandName} v${ver}. Stabilitas scheduler dan audio bel sekolah otomatis.`,
+      url: `${SITE_CONFIG.siteUrl}/riwayat-versi`,
+      imageAlt: `Catatan Rilis ${brandName}`,
+    }),
+    twitter: {
+      card: "summary_large_image",
+      title: `Riwayat Versi Bel Sekolah Otomatis - ${brandName}`,
+      description: `Catatan pembaruan dan peningkatan fitur bel sekolah otomatis Windows KRONABEL.`,
+      images: ["/images/screenshot_real_compact.png"],
+    },
+  };
+}
 
 function getBadgeStyle(tone: ChangelogBadgeTone, isLatest: boolean): string {
   if (tone === "latest" || isLatest) return "bg-emerald-100 text-emerald-900 border-emerald-300";

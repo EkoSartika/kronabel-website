@@ -8,13 +8,53 @@ const SAFE_SLUG_REGEX = /^[a-z0-9][a-z0-9-]{0,47}$/;
 export interface DownloadCmsContent {
   title: string;
   subtitle: string;
+  latestVersion: string;
+  releaseDate: string;
+  architecture: string;
   installerTitle: string;
   installerBadge: string;
   installerFilename: string;
   installerDownloadUrl: string;
   installerSize: string;
+  installerSha256: string;
+  githubReleaseUrl: string;
   ctaGuideTitle: string;
   ctaGuideButtonText: string;
+}
+
+export interface SupportCmsContent {
+  supportStatus: "active" | "inactive";
+  saweriaUrl: string;
+  badge: string;
+  title: string;
+  subtitle: string;
+  cardTitle: string;
+  cardDescription: string;
+  buttonText: string;
+  disclaimer: string;
+}
+
+export type PrivacySectionIcon = "hard-drive" | "globe" | "download" | "heart" | "shield" | "file";
+
+export interface PrivacySectionEntry {
+  id: string;
+  icon: PrivacySectionIcon;
+  title: string;
+  description: string;
+  items: string[];
+  note?: string;
+}
+
+export interface PrivacyCmsContent {
+  badge: string;
+  title: string;
+  subtitle: string;
+  lastUpdated: string;
+  principleTitle: string;
+  principleDescription: string;
+  sections: PrivacySectionEntry[];
+  closingTitle: string;
+  closingDescription: string;
 }
 
 export interface AboutCmsContent {
@@ -186,13 +226,86 @@ export function slugifyChapterId(raw: unknown, index: number): string {
 export const DEFAULT_DOWNLOAD_CONTENT: DownloadCmsContent = {
   title: `Unduh ${SITE_CONFIG.appName} v${SITE_CONFIG.release.latestVersion}`,
   subtitle: "Gratis, bebas iklan, dan berjalan 100% offline di komputer sekolah.",
+  latestVersion: SITE_CONFIG.release.latestVersion,
+  releaseDate: SITE_CONFIG.release.releaseDate,
+  architecture: SITE_CONFIG.release.architecture,
   installerTitle: "Windows Setup Installer",
   installerBadge: "Installer",
   installerFilename: SITE_CONFIG.release.installer.filename,
   installerDownloadUrl: SITE_CONFIG.release.installer.downloadUrl,
   installerSize: SITE_CONFIG.release.installer.size,
+  installerSha256: SITE_CONFIG.release.installer.sha256,
+  githubReleaseUrl: SITE_CONFIG.release.githubReleaseUrl,
   ctaGuideTitle: "Butuh Panduan Penggunaan?",
   ctaGuideButtonText: "Buka Panduan Penggunaan",
+};
+
+export const DEFAULT_SUPPORT_CONTENT: SupportCmsContent = {
+  supportStatus: SITE_CONFIG.donation.status,
+  saweriaUrl: SITE_CONFIG.donation.url,
+  badge: "Dukungan Pengembang",
+  title: `Dukung Pengembangan ${SITE_CONFIG.brandName}`,
+  subtitle: "KRONABEL gratis untuk sekolah di Indonesia tanpa batas waktu dan biaya lisensi.",
+  cardTitle: "Dukungan Sukarela Pengembang",
+  cardDescription: `Jika ${SITE_CONFIG.brandName} membantu jadwal bel di sekolah Anda, dukungan sukarela dapat disalurkan melalui Saweria.`,
+  buttonText: "Dukung KRONABEL",
+  disclaimer: "Dukungan bersifat sukarela. Aplikasi KRONABEL tetap gratis untuk seluruh pengguna.",
+};
+
+export const DEFAULT_PRIVACY_CONTENT: PrivacyCmsContent = {
+  badge: "Transparansi Privasi",
+  title: "Kebijakan Privasi",
+  subtitle: "Penjelasan pengelolaan data pada aplikasi desktop dan website resmi KRONABEL.",
+  lastUpdated: "25 Desember 2026",
+  principleTitle: "Prinsip Offline-First KRONABEL",
+  principleDescription:
+    "Aplikasi desktop KRONABEL berjalan 100% offline. Jadwal, profil, dan audio sekolah tidak dikirim maupun dijual ke pihak ketiga.",
+  sections: [
+    {
+      id: "data-aplikasi-desktop",
+      icon: "hard-drive",
+      title: "1. Data Aplikasi Desktop (Lokal)",
+      description: "",
+      items: [
+        "Database Jadwal & Profil: Konfigurasi jadwal, profil, dan riwayat bel disimpan lokal pada SQLite (bel_sekolah.db).",
+        "Berkas Audio Bel: Berkas suara MP3/WAV tersimpan di folder lokal komputer pengguna.",
+        "Tanpa Telemetri: Aplikasi desktop tidak mengumpulkan analitik atau pelacakan penggunaan.",
+        "Tanpa Koneksi Internet: Seluruh penjadwalan dan pemutaran bel berjalan tanpa internet.",
+      ],
+    },
+    {
+      id: "data-pengunjung-website",
+      icon: "globe",
+      title: "2. Data Pengunjung Website",
+      description: "",
+      items: [
+        "Infrastruktur Website: Server dan jaringan Cloudflare mencatat log teknis standar (alamat IP, jenis peramban, waktu akses, dan URL) untuk keamanan serta keandalan layanan.",
+        "Formulir Saran & Masukan: Nama, email (opsional), isi masukan, dan hash alamat IP dicatat hanya untuk menindaklanjuti masukan serta pencegahan spam.",
+        "Layanan Pihak Ketiga: Website memuat skrip Google AdSense dan tautan ke GitHub serta Saweria sesuai kebijakan privasi masing-masing layanan.",
+      ],
+    },
+    {
+      id: "unduhan-berkas",
+      icon: "download",
+      title: "3. Unduhan Berkas (GitHub Releases)",
+      description:
+        "Installer resmi (.exe) didistribusikan melalui GitHub Releases dan dilengkapi checksum SHA-256 agar pengguna dapat memverifikasi keaslian berkas sebelum dijalankan.",
+      items: [],
+    },
+    {
+      id: "donasi-sukarela",
+      icon: "heart",
+      title: "4. Donasi Sukarela (Saweria)",
+      description: "",
+      items: [
+        "Pembayaran sukarela diproses sepenuhnya oleh platform Saweria beserta mitra pembayarannya.",
+        "Pengembang KRONABEL tidak menerima, menyimpan, atau mengakses nomor rekening, kartu, maupun data pembayaran donatur.",
+      ],
+    },
+  ],
+  closingTitle: "Pertanyaan Privasi",
+  closingDescription:
+    "Pertanyaan seputar privasi atau penggunaan aplikasi dapat diajukan melalui halaman Saran & Masukan atau dipelajari di Panduan Penggunaan.",
 };
 
 export const DEFAULT_ABOUT_CONTENT: AboutCmsContent = {
@@ -604,12 +717,37 @@ export const DEFAULT_GUIDE_CONTENT: GuideCmsContent = {
   ],
 };
 
+const SAFE_SHA256_REGEX = /^[a-fA-F0-9]{64}$/;
+const VALID_PRIVACY_ICONS = new Set<PrivacySectionIcon>([
+  "hard-drive",
+  "globe",
+  "download",
+  "heart",
+  "shield",
+  "file",
+]);
+
+function normalizeSha256(raw: unknown, fallback: string): string {
+  if (typeof raw !== "string") return fallback;
+  const trimmed = raw.trim().toLowerCase();
+  if (SAFE_SHA256_REGEX.test(trimmed)) {
+    return trimmed;
+  }
+  return fallback;
+}
+
 export function sanitizeDownloadContent(raw: unknown): DownloadCmsContent {
   const rec = raw && typeof raw === "object" && !Array.isArray(raw) ? (raw as Record<string, unknown>) : {};
   const fallback = DEFAULT_DOWNLOAD_CONTENT;
+  const rawVersion = typeof rec.latestVersion === "string" ? cleanText(rec.latestVersion, 32).replace(/^v/i, "") : "";
   return {
     title: typeof rec.title === "string" ? cleanText(rec.title, 160) : fallback.title,
     subtitle: typeof rec.subtitle === "string" ? cleanText(rec.subtitle, 400) : fallback.subtitle,
+    latestVersion: rawVersion || fallback.latestVersion,
+    releaseDate:
+      typeof rec.releaseDate === "string" ? cleanText(rec.releaseDate, 60, fallback.releaseDate) : fallback.releaseDate,
+    architecture:
+      typeof rec.architecture === "string" ? cleanText(rec.architecture, 80, fallback.architecture) : fallback.architecture,
     installerTitle:
       typeof rec.installerTitle === "string" ? cleanText(rec.installerTitle, 120, fallback.installerTitle) : fallback.installerTitle,
     installerBadge:
@@ -621,12 +759,103 @@ export function sanitizeDownloadContent(raw: unknown): DownloadCmsContent {
     installerDownloadUrl: sanitizeSafeHttpUrl(rec.installerDownloadUrl, fallback.installerDownloadUrl),
     installerSize:
       typeof rec.installerSize === "string" ? cleanText(rec.installerSize, 40, fallback.installerSize) : fallback.installerSize,
+    installerSha256: normalizeSha256(rec.installerSha256, fallback.installerSha256),
+    githubReleaseUrl: sanitizeSafeHttpUrl(rec.githubReleaseUrl, fallback.githubReleaseUrl),
     ctaGuideTitle:
       typeof rec.ctaGuideTitle === "string" ? cleanText(rec.ctaGuideTitle, 160) : fallback.ctaGuideTitle,
     ctaGuideButtonText:
       typeof rec.ctaGuideButtonText === "string"
         ? cleanText(rec.ctaGuideButtonText, 80, fallback.ctaGuideButtonText)
         : fallback.ctaGuideButtonText,
+  };
+}
+
+export function sanitizeSupportContent(raw: unknown): SupportCmsContent {
+  const rec = raw && typeof raw === "object" && !Array.isArray(raw) ? (raw as Record<string, unknown>) : {};
+  const fallback = DEFAULT_SUPPORT_CONTENT;
+  const pickNonEmpty = (val: unknown, maxLen: number, def: string) => {
+    const cleaned = cleanText(val, maxLen);
+    return cleaned || def;
+  };
+  return {
+    supportStatus: rec.supportStatus === "inactive" ? "inactive" : "active",
+    saweriaUrl: sanitizeSafeHttpUrl(rec.saweriaUrl, fallback.saweriaUrl),
+    badge: typeof rec.badge === "string" ? cleanText(rec.badge, 80) : fallback.badge,
+    title: pickNonEmpty(rec.title, 160, fallback.title),
+    subtitle: typeof rec.subtitle === "string" ? cleanText(rec.subtitle, 400) : fallback.subtitle,
+    cardTitle: pickNonEmpty(rec.cardTitle, 160, fallback.cardTitle),
+    cardDescription:
+      typeof rec.cardDescription === "string" ? cleanText(rec.cardDescription, 600) : fallback.cardDescription,
+    buttonText: pickNonEmpty(rec.buttonText, 80, fallback.buttonText),
+    disclaimer: typeof rec.disclaimer === "string" ? cleanText(rec.disclaimer, 400) : fallback.disclaimer,
+  };
+}
+
+export function sanitizePrivacyContent(raw: unknown): PrivacyCmsContent {
+  const rec = raw && typeof raw === "object" && !Array.isArray(raw) ? (raw as Record<string, unknown>) : {};
+  const fallback = DEFAULT_PRIVACY_CONTENT;
+  const pickNonEmpty = (val: unknown, maxLen: number, def: string) => {
+    const cleaned = cleanText(val, maxLen);
+    return cleaned || def;
+  };
+
+  let sections: PrivacySectionEntry[] = fallback.sections;
+  if (Array.isArray(rec.sections)) {
+    const seenIds = new Set<string>();
+    const cleanedSections: PrivacySectionEntry[] = [];
+    for (let idx = 0; idx < rec.sections.length; idx++) {
+      if (cleanedSections.length >= 25) break;
+      const sRaw = rec.sections[idx];
+      if (!sRaw || typeof sRaw !== "object" || Array.isArray(sRaw)) continue;
+      const sRec = sRaw as Record<string, unknown>;
+      const title = cleanText(sRec.title, 180);
+      if (!title) continue;
+
+      let id = slugifyChapterId(sRec.id, idx);
+      while (seenIds.has(id)) {
+        id = `${id.slice(0, 42)}-${idx + 1}`;
+      }
+      seenIds.add(id);
+
+      const rawIcon = typeof sRec.icon === "string" ? sRec.icon.trim() : "";
+      const icon: PrivacySectionIcon = VALID_PRIVACY_ICONS.has(rawIcon as PrivacySectionIcon)
+        ? (rawIcon as PrivacySectionIcon)
+        : "shield";
+
+      const description = cleanText(sRec.description, 1500);
+      const items = cleanStringArray(sRec.items, 30, 600);
+      const note = cleanText(sRec.note, 800);
+
+      cleanedSections.push({
+        id,
+        icon,
+        title,
+        description,
+        items,
+        ...(note ? { note } : {}),
+      });
+    }
+    sections = cleanedSections;
+  }
+
+  return {
+    badge: typeof rec.badge === "string" ? cleanText(rec.badge, 80) : fallback.badge,
+    title: pickNonEmpty(rec.title, 160, fallback.title),
+    subtitle: typeof rec.subtitle === "string" ? cleanText(rec.subtitle, 400) : fallback.subtitle,
+    lastUpdated: typeof rec.lastUpdated === "string" ? cleanText(rec.lastUpdated, 80) : fallback.lastUpdated,
+    principleTitle:
+      typeof rec.principleTitle === "string" ? cleanText(rec.principleTitle, 160) : fallback.principleTitle,
+    principleDescription:
+      typeof rec.principleDescription === "string"
+        ? cleanText(rec.principleDescription, 1000)
+        : fallback.principleDescription,
+    sections,
+    closingTitle:
+      typeof rec.closingTitle === "string" ? cleanText(rec.closingTitle, 160) : fallback.closingTitle,
+    closingDescription:
+      typeof rec.closingDescription === "string"
+        ? cleanText(rec.closingDescription, 800)
+        : fallback.closingDescription,
   };
 }
 
@@ -857,6 +1086,15 @@ export function validateAndSanitizeCmsPayload(
   content: Record<string, unknown>
 ): Record<string, unknown> {
   if (key === "download.header") {
+    if (!cleanText(content.title, 160)) {
+      throw new Error("INVALID_INPUT: Judul halaman Unduh wajib diisi.");
+    }
+    if (
+      typeof content.latestVersion === "string" &&
+      !cleanText(content.latestVersion, 32).replace(/^v/i, "")
+    ) {
+      throw new Error("INVALID_INPUT: Versi rilis pada halaman Unduh wajib diisi.");
+    }
     if (
       typeof content.installerDownloadUrl === "string" &&
       content.installerDownloadUrl.trim() &&
@@ -864,7 +1102,55 @@ export function validateAndSanitizeCmsPayload(
     ) {
       throw new Error("INVALID_INPUT: URL installer harus menggunakan protokol https:// yang valid.");
     }
+    if (
+      typeof content.githubReleaseUrl === "string" &&
+      content.githubReleaseUrl.trim() &&
+      sanitizeSafeHttpUrl(content.githubReleaseUrl, "") === ""
+    ) {
+      throw new Error("INVALID_INPUT: URL GitHub Release harus menggunakan protokol https:// yang valid.");
+    }
+    if (
+      typeof content.installerSha256 === "string" &&
+      content.installerSha256.trim() &&
+      !SAFE_SHA256_REGEX.test(content.installerSha256.trim())
+    ) {
+      throw new Error("INVALID_INPUT: Checksum SHA-256 installer harus terdiri dari 64 karakter heksadesimal.");
+    }
     return sanitizeDownloadContent(content) as unknown as Record<string, unknown>;
+  }
+
+  if (key === "support.intro") {
+    if (!cleanText(content.title, 160)) {
+      throw new Error("INVALID_INPUT: Judul halaman Dukungan wajib diisi.");
+    }
+    if (!cleanText(content.buttonText, 80)) {
+      throw new Error("INVALID_INPUT: Label tombol Dukungan wajib diisi.");
+    }
+    if (
+      typeof content.saweriaUrl === "string" &&
+      content.saweriaUrl.trim() &&
+      sanitizeSafeHttpUrl(content.saweriaUrl, "") === ""
+    ) {
+      throw new Error("INVALID_INPUT: URL Saweria harus menggunakan protokol https:// yang valid.");
+    }
+    return sanitizeSupportContent(content) as unknown as Record<string, unknown>;
+  }
+
+  if (key === "privacy.header") {
+    if (!cleanText(content.title, 160)) {
+      throw new Error("INVALID_INPUT: Judul halaman Privasi wajib diisi.");
+    }
+    if (content.sections !== undefined && !Array.isArray(content.sections)) {
+      throw new Error("INVALID_INPUT: Field sections pada Kebijakan Privasi harus berupa array.");
+    }
+    if (Array.isArray(content.sections)) {
+      for (const s of content.sections) {
+        if (!s || typeof s !== "object" || Array.isArray(s) || !cleanText((s as Record<string, unknown>).title, 180)) {
+          throw new Error("INVALID_INPUT: Setiap bagian kebijakan privasi wajib memiliki judul.");
+        }
+      }
+    }
+    return sanitizePrivacyContent(content) as unknown as Record<string, unknown>;
   }
 
   if (key === "about.intro") {
