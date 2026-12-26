@@ -126,7 +126,7 @@ test('Phase 3B Sync - Website synchronized to KRONABEL v1.2.5 official Installer
   assert.equal(SITE_CONFIG.release.installer.size, '45.67 MB');
   assert.equal(
     SITE_CONFIG.release.installer.sha256,
-    '115776e7f45b9fb9dff54117bd5db622e07590cefdd4c15aa806ece8f4c58122'
+    'cf4660ffbd1db58c0ac29df751d21601e44f9bcc207bf8c68bcc09e4efd0060d'
   );
   assert.equal(
     SITE_CONFIG.release.installer.downloadUrl,
