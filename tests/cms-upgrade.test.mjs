@@ -665,8 +665,10 @@ test("Restrukturisasi CMS 9 Tab - Unduh (SHA-256 & GitHub), Dukungan (Status & S
     const privasiPage = fs.readFileSync(path.join(projectRoot, "src/app/privasi/page.tsx"), "utf8");
     assert.match(privasiPage, /getPublicPageContent\("privacy\.header"/);
     const unduhPage = fs.readFileSync(path.join(projectRoot, "src/app/unduh/page.tsx"), "utf8");
-    assert.match(unduhPage, /content\.installerSha256/);
     assert.match(unduhPage, /content\.githubReleaseUrl/);
+    assert.doesNotMatch(unduhPage, /Checksum SHA-256 Installer/);
+    assert.doesNotMatch(unduhPage, /CopyHashButton/);
+    assert.doesNotMatch(unduhPage, /content\.installerSha256/);
     const dukunganPage = fs.readFileSync(path.join(projectRoot, "src/app/dukungan/page.tsx"), "utf8");
     assert.match(dukunganPage, /support\.saweriaUrl/);
     assert.match(dukunganPage, /support\.supportStatus/);
